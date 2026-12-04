@@ -166,13 +166,14 @@ export async function run(config: Config): Promise<void> {
       }
 
       core.startGroup(`Ask LLM for a summary to add to the review description`)
-      const summary = await aiCoreClient.chatCompletion([
-        {
-          role: "system",
-          content: [config.disclaimerPrompt, config.summaryPrompt].join("\n\n"),
-        },
-        ...(config.summaryPrompt ? [{ role: "user" as const, content: `Review findings:\n${JSON.stringify(comments.map(({ path, body }) => ({ path, body })))}` }] : []),
-      ])
+      const summary = await aiCoreClient.chatCompletion(
+        config.summaryPrompt
+          ? [
+              { role: "system", content: [config.disclaimerPrompt, config.summaryPrompt].join("\n\n") },
+              { role: "user" as const, content: `Review findings:\n${JSON.stringify(comments.map(({ path, body }) => ({ path, body })))}` },
+            ]
+          : [{ role: "user" as const, content: config.disclaimerPrompt }],
+      )
       core.info(inspect(summary, { depth: undefined, colors: true }))
       core.setOutput("summary", summary)
 
