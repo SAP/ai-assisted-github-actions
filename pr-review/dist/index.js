@@ -172154,13 +172154,12 @@ async function run(config) {
                 }));
             }
             startGroup(`Ask LLM for a summary to add to the review description`);
-            const summary = await chatCompletion([
-                {
-                    role: "system",
-                    content: [config.disclaimerPrompt, config.summaryPrompt].join("\n\n"),
-                },
-                ...(config.summaryPrompt ? [{ role: "user", content: `Review findings:\n${JSON.stringify(comments.map(({ path, body }) => ({ path, body })))}` }] : []),
-            ]);
+            const summary = await chatCompletion(config.summaryPrompt
+                ? [
+                    { role: "system", content: [config.disclaimerPrompt, config.summaryPrompt].join("\n\n") },
+                    { role: "user", content: `Review findings:\n${JSON.stringify(comments.map(({ path, body }) => ({ path, body })))}` },
+                ]
+                : [{ role: "user", content: config.disclaimerPrompt }]);
             info((0,external_node_util_.inspect)(summary, { depth: undefined, colors: true }));
             setOutput("summary", summary);
             startGroup(`Create a PR review as comment with the generated comments`);
