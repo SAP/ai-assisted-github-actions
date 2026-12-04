@@ -62,7 +62,7 @@ export async function chatCompletion(messages: ChatMessage[]): Promise<string> {
 /**
  * Create a chat completion that returns a JSON document with a given schema.
  */
-export async function chatCompletionWithJsonSchema<T extends z.ZodTypeAny>(zodSchema: T, messages: ChatMessage[]): Promise<z.infer<T>> {
+export async function chatCompletionWithJsonSchema<T extends z.ZodType>(zodSchema: T, messages: ChatMessage[]): Promise<z.infer<T>> {
   process.env.AICORE_SERVICE_KEY = JSON.stringify(config.aicoreServiceKey)
   const jsonSchema = z.toJSONSchema(zodSchema)
 
