@@ -58,11 +58,11 @@ jobs:
       - name: If necessary, create release branch
         working-directory: source-folder
         run: |
-          if ! git fetch origin ${{ env.RELEASE_BRANCH }}; then
-            git switch --orphan ${{ env.RELEASE_BRANCH }} --discard-changes
+          if ! git fetch origin "$RELEASE_BRANCH"; then
+            git switch --orphan "$RELEASE_BRANCH" --discard-changes
             git commit --allow-empty -m "Initial commit"
-            git push origin ${{ env.RELEASE_BRANCH }}
-            git switch ${{ env.SOURCE_BRANCH }} --discard-changes
+            git push origin "$RELEASE_BRANCH"
+            git switch "$SOURCE_BRANCH" --discard-changes
           fi
 
       - name: Checkout release branch
