@@ -87,9 +87,11 @@ jobs:
           cp action.yml dist ${{ github.workspace }}/release-folder/pr-review --verbose --recursive
       - name: Commit and push build artifacts
         working-directory: release-folder
+        env:
+          COMMIT_MSG: ${{ github.event.number && format('PR-{0}', github.event.number) || join(github.event.commits.*.message, ', ') }}
         run: |
           git add -A
-          git commit -m "${{ github.event.number && format('PR-{0}', github.event.number) || join(github.event.commits.*.message, ', ') }}" || true
+          git commit -m "$COMMIT_MSG" || true
           git push
 
   testing-summary:
