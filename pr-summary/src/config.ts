@@ -24,7 +24,7 @@ if (process.env.NODE_ENV === "development") {
   }
 }
 
-function parseInput<T extends z.ZodTypeAny>(zodSchema: T, name: string): z.infer<T> {
+function parseInput<T extends z.ZodType>(zodSchema: T, name: string): z.infer<T> {
   const value: string = core.getInput(name)
   try {
     return zodSchema.parse(value)
@@ -37,7 +37,7 @@ function parseInput<T extends z.ZodTypeAny>(zodSchema: T, name: string): z.infer
   }
 }
 
-function parseInputAsJson<T extends z.ZodTypeAny>(zodSchema: T, name: string): z.infer<T> {
+function parseInputAsJson<T extends z.ZodType>(zodSchema: T, name: string): z.infer<T> {
   const json: string = core.getInput(name)
   try {
     return zodSchema.parse(JSON.parse(json))
@@ -50,7 +50,7 @@ function parseInputAsJson<T extends z.ZodTypeAny>(zodSchema: T, name: string): z
   }
 }
 
-function parseInputAsArray<T extends z.ZodTypeAny>(zodSchema: T, name: string): z.infer<T>[] {
+function parseInputAsArray<T extends z.ZodType>(zodSchema: T, name: string): z.infer<T>[] {
   return core
     .getInput(name)
     .split(/[\n,]/)
