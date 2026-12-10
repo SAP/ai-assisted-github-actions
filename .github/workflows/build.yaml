@@ -58,11 +58,11 @@ jobs:
       - name: If necessary, create release branch
         working-directory: source-folder
         run: |
-          if ! git fetch origin ${{ env.RELEASE_BRANCH }}; then
-            git switch --orphan ${{ env.RELEASE_BRANCH }} --discard-changes
+          if ! git fetch origin "$RELEASE_BRANCH"; then
+            git switch --orphan "$RELEASE_BRANCH" --discard-changes
             git commit --allow-empty -m "Initial commit"
-            git push origin ${{ env.RELEASE_BRANCH }}
-            git switch ${{ env.SOURCE_BRANCH }} --discard-changes
+            git push origin "$RELEASE_BRANCH"
+            git switch "$SOURCE_BRANCH" --discard-changes
           fi
 
       - name: Checkout release branch
@@ -87,9 +87,11 @@ jobs:
           cp action.yml dist ${{ github.workspace }}/release-folder/pr-review --verbose --recursive
       - name: Commit and push build artifacts
         working-directory: release-folder
+        env:
+          COMMIT_MSG: ${{ github.event.number && format('PR-{0}', github.event.number) || join(github.event.commits.*.message, ', ') }}
         run: |
           git add -A
-          git commit -m "${{ github.event.number && format('PR-{0}', github.event.number) || join(github.event.commits.*.message, ', ') }}" || true
+          git commit -m "$COMMIT_MSG" || true
           git push
 
   testing-summary:

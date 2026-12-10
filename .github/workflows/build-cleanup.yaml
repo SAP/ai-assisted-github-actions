@@ -22,5 +22,5 @@ jobs:
             github.rest.git.deleteRef({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              ref: "heads/${{ env.RELEASE_BRANCH }}",
+              ref: `heads/${process.env.RELEASE_BRANCH}`,
             });
