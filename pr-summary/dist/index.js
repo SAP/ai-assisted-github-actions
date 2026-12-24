@@ -3,7 +3,7 @@ const __WEBPACK_EXTERNAL_createRequire_require = __WEBPACK_EXTERNAL_createRequir
 import { EOL as __WEBPACK_EXTERNAL_MODULE_os_EOL__, default as __WEBPACK_EXTERNAL_MODULE_os_default__ } from "os";
 import { default as __WEBPACK_EXTERNAL_MODULE_crypto_default__, randomUUID as __WEBPACK_EXTERNAL_MODULE_crypto_randomUUID__ } from "crypto";
 import { appendFileSync as __WEBPACK_EXTERNAL_MODULE_fs_appendFileSync__, constants as __WEBPACK_EXTERNAL_MODULE_fs_constants__, existsSync as __WEBPACK_EXTERNAL_MODULE_fs_existsSync__, promises as __WEBPACK_EXTERNAL_MODULE_fs_promises__, readFileSync as __WEBPACK_EXTERNAL_MODULE_fs_readFileSync__ } from "fs";
-import { basename as __WEBPACK_EXTERNAL_MODULE_path_basename__, delimiter as __WEBPACK_EXTERNAL_MODULE_path_delimiter__, dirname as __WEBPACK_EXTERNAL_MODULE_path_dirname__, extname as __WEBPACK_EXTERNAL_MODULE_path_extname__, isAbsolute as __WEBPACK_EXTERNAL_MODULE_path_isAbsolute__, join as __WEBPACK_EXTERNAL_MODULE_path_join__, relative as __WEBPACK_EXTERNAL_MODULE_path_relative__, resolve as __WEBPACK_EXTERNAL_MODULE_path_resolve__, sep as __WEBPACK_EXTERNAL_MODULE_path_sep__ } from "path";
+import { basename as __WEBPACK_EXTERNAL_MODULE_path_basename__, delimiter as __WEBPACK_EXTERNAL_MODULE_path_delimiter__, dirname as __WEBPACK_EXTERNAL_MODULE_path_dirname__, extname as __WEBPACK_EXTERNAL_MODULE_path_extname__, join as __WEBPACK_EXTERNAL_MODULE_path_join__, resolve as __WEBPACK_EXTERNAL_MODULE_path_resolve__, sep as __WEBPACK_EXTERNAL_MODULE_path_sep__ } from "path";
 import { default as __WEBPACK_EXTERNAL_MODULE_http_default__ } from "http";
 import { default as __WEBPACK_EXTERNAL_MODULE_https_default__ } from "https";
 import "string_decoder";
@@ -17,7 +17,7 @@ import { inspect as __WEBPACK_EXTERNAL_MODULE_node_util_1f093676_inspect__ } fro
 import { Readable as __WEBPACK_EXTERNAL_MODULE_node_stream_62980834_Readable__ } from "node:stream";
 import { json as __WEBPACK_EXTERNAL_MODULE_node_stream_consumers_c25210a6_json__ } from "node:stream/consumers";
 import "node:timers/promises";
-import { default as __WEBPACK_EXTERNAL_MODULE_url_default__, domainToASCII as __WEBPACK_EXTERNAL_MODULE_url_domainToASCII__ } from "url";
+import { default as __WEBPACK_EXTERNAL_MODULE_url_default__ } from "url";
 import { default as __WEBPACK_EXTERNAL_MODULE_http2_default__ } from "http2";
 import { default as __WEBPACK_EXTERNAL_MODULE_util_default__ } from "util";
 import { default as __WEBPACK_EXTERNAL_MODULE_zlib_default__ } from "zlib";
@@ -26569,16 +26569,7 @@ RedirectableRequest.prototype._sanitizeOptions = function (options) {
   if (!options.headers) {
     options.headers = {};
   }
-  // Convert [header1, value1, header2, value2, …] to object
-  else if (Array.isArray(options.headers)) {
-    var headerList = options.headers;
-    options.headers = {};
-    for (var i = 0; i < headerList.length; i += 2) {
-      options.headers[headerList[i]] = headerList[i + 1];
-    }
-  }
-  // Ensure sensitive headers are always present
-  if (!Array.isArray(options.sensitiveHeaders)) {
+  if (!isArray(options.sensitiveHeaders)) {
     options.sensitiveHeaders = [];
   }
 
@@ -26956,6 +26947,10 @@ function isSubdomain(subdomain, domain) {
   return dot > 0 && subdomain[dot] === "." && subdomain.endsWith(domain);
 }
 
+function isArray(value) {
+  return value instanceof Array;
+}
+
 function isString(value) {
   return typeof value === "string" || value instanceof String;
 }
@@ -26973,8 +26968,7 @@ function isURL(value) {
 }
 
 function escapeRegex(regex) {
-  // As per https://tc39.es/proposal-regexp-modifiers/#prod-SyntaxCharacter
-  return regex.replace(/[\^$\\.*+?()[\]{}|]/g, "\\$&");
+  return regex.replace(/[\]\\/()*+?.$]/g, "\\$&");
 }
 
 // Exports
@@ -124041,7 +124035,7 @@ exports.visitAsync = visitAsync;
 /***/ 87269
 (module, __unused_webpack_exports, __nccwpck_require__) {
 
-/*! Axios v1.23.0 Copyright (c) 2026 Matt Zabriskie and contributors */
+/*! Axios v1.20.0 Copyright (c) 2026 Matt Zabriskie and contributors */
 
 
 var FormData$1 = __nccwpck_require__(96454);
@@ -124085,7 +124079,7 @@ const {
 } = Symbol;
 
 /* Creating a function that will check if an object has a property. */
-const hasOwnProperty$1 = (({
+const hasOwnProperty = (({
   hasOwnProperty
 }) => (obj, prop) => hasOwnProperty.call(obj, prop))(Object.prototype);
 const isUnsafeObjectKey = prop => typeof prop === 'string' && (prop === '__proto__' || prop === 'constructor' || prop === 'prototype');
@@ -124157,7 +124151,7 @@ const hasOwnInPrototypeChain = (thing, prop) => {
     if (isPrototypeBoundary(obj, prototype, obj === thing)) {
       return false;
     }
-    if (hasOwnProperty$1(obj, prop)) {
+    if (hasOwnProperty(obj, prop)) {
       return true;
     }
     obj = prototype;
@@ -124218,7 +124212,7 @@ const toSafeFlatObject = thing => {
       if (isUnsafeObjectKey(prop)) {
         continue;
       }
-      if (!hasOwnProperty$1(merged, prop)) {
+      if (!hasOwnProperty(merged, prop)) {
         result[prop] = thing[prop];
         merged[prop] = true;
       }
@@ -124349,17 +124343,11 @@ const isPlainObject = val => {
     return false;
   }
   const prototype = getPrototypeOf(val);
-  return (prototype === null || prototype === Object.prototype || getPrototypeOf(prototype) === null) && (
-  // Treat own Symbol.toStringTag or Symbol.iterator members as evidence the
-  // value is tagged/iterable, ignoring members reachable only through shared
-  // or terminal prototype boundaries. This is exactly what
-  // hasOwnInPrototypeChain(val, prop) computes here: every prototype admitted
-  // above (null, Object.prototype, or a terminal null-prototype template) is
-  // a boundary, so the walk never inspects anything but `val`'s own members,
-  // and stops before even those when `val` is itself the boundary
-  // Object.prototype. Checking that inline avoids allocating the walker's
-  // `seen` list twice per call on the mergeConfig / merge hot path.
-  isPrototypeBoundary(val, prototype, true) || !hasOwnProperty$1(val, toStringTag) && !hasOwnProperty$1(val, iterator));
+  return (prototype === null || prototype === Object.prototype || getPrototypeOf(prototype) === null) &&
+  // Treat safe own/inherited Symbol.toStringTag or Symbol.iterator members as
+  // evidence the value is tagged/iterable, while ignoring members reachable
+  // only through shared or terminal prototype boundaries.
+  !hasOwnInPrototypeChain(val, toStringTag) && !hasOwnInPrototypeChain(val, iterator);
 };
 
 /**
@@ -124610,33 +124598,19 @@ function merge(...objs) {
     skipUndefined
   } = isContextDefined(this) && this || {};
   const result = {};
-  // Caseless lookup only applies to string keys — symbol keys are
-  // identity-matched. Every string key that reaches `result` passes through
-  // this index first, so it can never hold two case variants of one key and a
-  // lowercase -> key map is exactly what findKey(result, key) would rescan
-  // Object.keys(result) for on each assignment.
-  const lowerCaseKeys = caseless ? Object.create(null) : null;
   const assignValue = (val, key) => {
     // Skip dangerous property names to prevent prototype pollution
     if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
       return;
     }
-    let targetKey = key;
-    if (lowerCaseKeys && typeof key === 'string') {
-      const lowerKey = key.toLowerCase();
-      const knownKey = lowerCaseKeys[lowerKey];
-      // A key recorded but absent from `result` was skipped by skipUndefined;
-      // the later spelling wins then, as it does for findKey.
-      if (knownKey !== undefined && hasOwnProperty$1(result, knownKey)) {
-        targetKey = knownKey;
-      } else {
-        lowerCaseKeys[lowerKey] = key;
-      }
-    }
+
+    // findKey lowercases the key, so caseless lookup only applies to strings —
+    // symbol keys are identity-matched.
+    const targetKey = caseless && typeof key === 'string' && findKey(result, key) || key;
     // Read via own-prop only — a bare `result[targetKey]` walks the prototype
     // chain, so a polluted Object.prototype value could surface here and get
     // copied into the merged result.
-    const existing = hasOwnProperty$1(result, targetKey) ? result[targetKey] : undefined;
+    const existing = hasOwnProperty(result, targetKey) ? result[targetKey] : undefined;
     if (isPlainObject(existing) && isPlainObject(val)) {
       result[targetKey] = merge(existing, val);
     } else if (isPlainObject(val)) {
@@ -124652,26 +124626,14 @@ function merge(...objs) {
     if (!source || isBuffer(source)) {
       continue;
     }
+    forEach(source, assignValue);
     if (typeof source !== 'object' || isArray(source)) {
-      forEach(source, assignValue);
-      continue;
-    }
-
-    // Same as forEach() for a non-Buffer object, without its per-call
-    // options object and repeated Buffer check on this recursive hot path.
-    // forEach's allOwnKeys option is not mirrored here; keep this loop in
-    // sync if forEach's plain-object iteration ever changes.
-    const keys = Object.keys(source);
-    for (let j = 0, len = keys.length; j < len; j++) {
-      assignValue(source[keys[j]], keys[j]);
-    }
-    if (!Object.getOwnPropertySymbols) {
       continue;
     }
     const symbols = Object.getOwnPropertySymbols(source);
     for (let j = 0; j < symbols.length; j++) {
       const symbol = symbols[j];
-      if (propertyIsEnumerable$1.call(source, symbol)) {
+      if (propertyIsEnumerable.call(source, symbol)) {
         assignValue(source[symbol], symbol);
       }
     }
@@ -124820,27 +124782,7 @@ const toArray = thing => {
   if (!thing) return null;
   if (isArray(thing)) return thing;
   let i = thing.length;
-  if (!Number.isSafeInteger(i) || i < 0 || i > 0xffffffff) return null;
-
-  // Bound the copy by actual indexed properties, including hidden and inherited
-  // members of array-like collections, rather than by the declared length alone.
-  const indexes = new Set();
-  const seen = new Set();
-  let source = thing;
-  while (source != null && indexes.size < i) {
-    if (seen.has(source)) return null;
-    seen.add(source);
-    const prototype = getPrototypeOf(source);
-    if (isPrototypeBoundary(source, prototype, source === thing)) break;
-    Object.getOwnPropertyNames(source).forEach(key => {
-      const index = +key;
-      if (Number.isInteger(index) && index >= 0 && index < i && String(index) === key && hasOwnProperty$1(source, key)) {
-        indexes.add(index);
-      }
-    });
-    source = prototype;
-  }
-  if (indexes.size !== i) return null;
+  if (!isNumber(i)) return null;
   const arr = new Array(i);
   while (i-- > 0) {
     arr[i] = thing[i];
@@ -124907,7 +124849,7 @@ const toCamelCase = str => {
   });
 };
 const {
-  propertyIsEnumerable: propertyIsEnumerable$1
+  propertyIsEnumerable
 } = Object.prototype;
 
 /**
@@ -124994,19 +124936,10 @@ function isSpecCompliantForm(thing) {
  * Recursively converts an object to a JSON-compatible object, handling circular references and Buffers.
  *
  * @param {Object} obj - The object to convert.
- * @param {Function} [replacer] - Optional `(value, key) => value` function, called for each
- *   child value before it is visited. Its return value is serialized in place of the
- *   original. `key` is the property name for object properties, the index for array
- *   elements, and `undefined` for Set elements. It is not called for the root value, or
- *   for the children of a Buffer or of an object with a `toJSON` method, because those
- *   are returned unchanged without being walked. A value that is not a function is
- *   ignored, so `toJSONObject` can still be passed as an `Array.prototype.map`
- *   callback, which receives the element index as its second argument.
  * @returns {Object} The JSON-compatible object.
  */
-const toJSONObject = (obj, replacer) => {
+const toJSONObject = obj => {
   const visited = new WeakSet();
-  const replace = isFunction$1(replacer) ? replacer : null;
   const visit = source => {
     if (isObject(source)) {
       if (visited.has(source)) {
@@ -125024,13 +124957,13 @@ const toJSONObject = (obj, replacer) => {
         if (isSet(source)) {
           target = [];
           for (const value of source) {
-            const reducedValue = visit(replace ? replace(value, undefined) : value);
+            const reducedValue = visit(value);
             !isUndefined(reducedValue) && target.push(reducedValue);
           }
         } else {
           target = isArray(source) ? [] : {};
           forEach(source, (value, key) => {
-            const reducedValue = visit(replace ? replace(value, key) : value);
+            const reducedValue = visit(value);
             !isUndefined(reducedValue) && (target[key] = reducedValue);
           });
         }
@@ -125156,8 +125089,8 @@ var utils$1 = {
   forEachEntry,
   matchAll,
   isHTMLForm,
-  hasOwnProperty: hasOwnProperty$1,
-  hasOwnProp: hasOwnProperty$1,
+  hasOwnProperty,
+  hasOwnProp: hasOwnProperty,
   // an alias to avoid ESLint no-prototype-builtins detection
   hasOwnInPrototypeChain,
   getSafeProp,
@@ -125200,8 +125133,7 @@ const ignoreDuplicateOf = utils$1.toObjectSet(['age', 'authorization', 'content-
  * @returns {Object} Headers parsed into an object
  */
 var parseHeaders = rawHeaders => {
-  // Header names are data, including __proto__; avoid inherited setters.
-  const parsed = Object.create(null);
+  const parsed = {};
   let key;
   let val;
   let i;
@@ -125371,21 +125303,9 @@ function parseParameters(value) {
   return parameters;
 }
 const isValidHeaderName = str => /^[-_a-zA-Z0-9^`|~,!#$%&'*+.]+$/.test(str.trim());
-
-// `__proto__` is a valid field name, and the one name the uppercase mapping at
-// the bottom of this file cannot reach: it is inherited from Object.prototype
-// instead of being declared on AxiosHeaders.prototype, so `self.__proto__ = v`
-// runs the inherited setter. That silently discards the header, and an array
-// value replaces the instance prototype, taking every method with it.
-// Store it under the same kind of case variant that mapping uses for `set` and
-// `constructor`. Header lookup is caseless, so it reads back under either
-// spelling, and no own `__proto__` slot is ever created for a later
-// `Object.assign` to copy onto a plain object through the same setter.
-const PROTO_HEADER_SLOT = '__Proto__';
-const headerSlot = name => name === '__proto__' ? PROTO_HEADER_SLOT : name;
 function matchHeaderValue(context, value, header, filter, isHeaderNameFilter) {
   if (utils$1.isFunction(filter)) {
-    return filter.call(context, value, header);
+    return filter.call(this, value, header);
   }
   if (isHeaderNameFilter) {
     value = header;
@@ -125430,7 +125350,7 @@ class AxiosHeaders {
       }
       const key = utils$1.findKey(self, lHeader);
       if (!key || self[key] === undefined || _rewrite === true || _rewrite === undefined && self[key] !== false) {
-        self[headerSlot(key || _header)] = normalizeValue(_value);
+        self[key || _header] = normalizeValue(_value);
       }
     }
     const setHeaders = (headers, _rewrite) => utils$1.forEach(headers, (_value, _header) => setHeader(_value, _header, _rewrite));
@@ -125525,7 +125445,7 @@ class AxiosHeaders {
   }
   normalize(format) {
     const self = this;
-    const headers = Object.create(null);
+    const headers = {};
     utils$1.forEach(this, (value, header) => {
       const key = utils$1.findKey(headers, header);
       if (key) {
@@ -125533,7 +125453,7 @@ class AxiosHeaders {
         delete self[header];
         return;
       }
-      const normalized = headerSlot(format ? formatHeader(header) : String(header).trim());
+      const normalized = format ? formatHeader(header) : String(header).trim();
       if (normalized !== header) {
         delete self[header];
       }
@@ -125593,7 +125513,7 @@ class AxiosHeaders {
     return this;
   }
 }
-AxiosHeaders.accessor(['Content-Type', 'Content-Length', 'Content-Encoding', 'Accept', 'Accept-Encoding', 'User-Agent', 'Authorization']);
+AxiosHeaders.accessor(['Content-Type', 'Content-Length', 'Accept', 'Accept-Encoding', 'User-Agent', 'Authorization']);
 
 // reserved names hotfix
 utils$1.reduceDescriptors(AxiosHeaders.prototype, ({
@@ -125610,139 +125530,24 @@ utils$1.reduceDescriptors(AxiosHeaders.prototype, ({
 utils$1.freezeMethods(AxiosHeaders);
 
 const REDACTED = '[REDACTED ****]';
-
-// A Node agent keeps `sockets`, `freeSockets`, and `requests` maps whose
-// sockets and requests share subgraphs, most of all Node's timer lists when a
-// `timeout` is set. The snapshot walk serializes a shared subgraph once for
-// every path that reaches it, so a logged AxiosError could grow without bound
-// and exhaust the heap (#11145). During serialization, without mutating the
-// live config, a bounded '[Name]' label replaces:
-// - a class instance stored under an httpAgent/httpsAgent key at any depth;
-// - any other reference, under any key or in an array or Set, to the agent
-//   stored as an own data property at config.httpAgent or config.httpsAgent;
-// - an object under any key that has the shape of a Node agent: an
-//   addRequest() method and own sockets, freeSockets, and requests data
-//   properties, such as the agent of a request reached through a stream
-//   passed as `data`. The shape check never invokes a getter.
-// Under the agent keys, plain objects, arrays, Date, RegExp, URLSearchParams,
-// and values with their own or an inherited toJSON keep their usual
-// serialization; other class instances, including Map, Set, and typed arrays,
-// are labeled. A value with a toJSON method is never labeled by its shape.
-// Agents set through a getter or inherited by the config are not collected
-// for the identity check; the value at an agent key is inspected (no getter
-// runs) even when that key is redacted.
-const AGENT_KEYS = ['httpAgent', 'httpsAgent'];
-const MAX_AGENT_LABEL_LENGTH = 100;
-
-// The prototype walks below stop at an object they have already visited, so a
-// Proxy whose getPrototypeOf trap returns a cycle cannot loop forever.
 function hasOwnOrPrototypeToJSON(source) {
   if (utils$1.hasOwnProp(source, 'toJSON')) {
     return true;
   }
-  const seen = new Set([source]);
   let prototype = Object.getPrototypeOf(source);
-
-  // Hooks on the shared built-in prototypes come from prototype pollution, not
-  // from the value's own class, so they are never used.
-  while (prototype && prototype !== Object.prototype && prototype !== Array.prototype && !seen.has(prototype)) {
+  while (prototype && prototype !== Object.prototype) {
     if (utils$1.hasOwnProp(prototype, 'toJSON')) {
       return true;
     }
-    seen.add(prototype);
     prototype = Object.getPrototypeOf(prototype);
   }
   return false;
 }
-function isAgentLike(value) {
-  if (!utils$1.isObject(value)) {
-    return false;
-  }
-  try {
-    return !(utils$1.isPlainObject(value) || utils$1.isArray(value) || hasOwnOrPrototypeToJSON(value) || utils$1.isDate(value) || utils$1.isRegExp(value) || utils$1.isURLSearchParams(value));
-  } catch (e) {
-    // an object that cannot be inspected is labeled rather than walked
-    return true;
-  }
-}
-
-// Return the value of a data property found on `source` (or, with
-// `inherited`, on its prototype chain) without invoking an accessor. A missing
-// key or an accessor gives undefined.
-function readDataProperty(source, key, inherited) {
-  const seen = new Set();
-  let target = source;
-  while (target && !seen.has(target)) {
-    seen.add(target);
-    const descriptor = Object.getOwnPropertyDescriptor(target, key);
-    if (descriptor) {
-      return 'value' in descriptor ? descriptor.value : undefined;
-    }
-    if (!inherited) {
-      return undefined;
-    }
-    target = Object.getPrototypeOf(target);
-  }
-  return undefined;
-}
-
-// The pool maps are own data properties of every Node agent instance, so a
-// polluted Object.prototype cannot make an ordinary object match. The check
-// reads property descriptors only, so no getter runs, including one on a key
-// that `redact` will mask.
-function hasAgentShape(value) {
-  try {
-    return utils$1.isObject(readDataProperty(value, 'sockets')) && utils$1.isObject(readDataProperty(value, 'freeSockets')) && utils$1.isObject(readDataProperty(value, 'requests')) && utils$1.isFunction(readDataProperty(value, 'addRequest', true)) && !utils$1.isPlainObject(value) && !hasOwnOrPrototypeToJSON(value);
-  } catch (e) {
-    // an object that cannot be inspected keeps its usual serialization
-    return false;
-  }
-}
-function agentLabel(value) {
-  let name;
-  try {
-    const ctor = value.constructor;
-    name = ctor && ctor.name;
-  } catch (e) {
-    // a throwing constructor or name accessor still gets the generic label
-  }
-  const isUsableName = typeof name === 'string' && name.length > 0 && name.length <= MAX_AGENT_LABEL_LENGTH;
-  return `[${isUsableName ? name : 'Agent'}]`;
-}
-
-// Collect the agents set directly on the config so other references to the
-// same instance are labeled too. Only own data properties are read, so no
-// getter runs here.
-function createAgentReplacer(config) {
-  const knownAgents = new Set();
-  if (utils$1.isObject(config)) {
-    for (const key of AGENT_KEYS) {
-      let descriptor;
-      try {
-        descriptor = Object.getOwnPropertyDescriptor(config, key);
-      } catch (e) {
-        // a config whose own properties cannot be read is still serialized
-        continue;
-      }
-      if (descriptor && 'value' in descriptor && isAgentLike(descriptor.value)) {
-        knownAgents.add(descriptor.value);
-      }
-    }
-  }
-  return (value, key) => {
-    if (utils$1.isObject(value) && (knownAgents.has(value) || AGENT_KEYS.includes(key) && isAgentLike(value) || hasAgentShape(value))) {
-      return agentLabel(value);
-    }
-    return value;
-  };
-}
 
 // Build a plain-object snapshot of `config` and replace the value of any key
-// (case-insensitive) listed in `redactKeys` with REDACTED, without reading that
-// key's value. Walks through arrays and AxiosHeaders, passes every other child
-// through `replaceAgent` before visiting it, and short-circuits on circular
-// references.
-function redactConfig(config, redactKeys, replaceAgent) {
+// (case-insensitive) listed in `redactKeys` with REDACTED. Walks through arrays
+// and AxiosHeaders, and short-circuits on circular references.
+function redactConfig(config, redactKeys) {
   const lowerKeys = new Set(redactKeys.map(k => String(k).toLowerCase()));
   const seen = [];
   const visit = source => {
@@ -125757,7 +125562,7 @@ function redactConfig(config, redactKeys, replaceAgent) {
     if (utils$1.isArray(source)) {
       result = [];
       source.forEach((v, i) => {
-        const reducedValue = visit(replaceAgent(v, i));
+        const reducedValue = visit(v);
         if (!utils$1.isUndefined(reducedValue)) {
           result[i] = reducedValue;
         }
@@ -125768,8 +125573,8 @@ function redactConfig(config, redactKeys, replaceAgent) {
         return source;
       }
       result = Object.create(null);
-      for (const key of Object.keys(source)) {
-        const reducedValue = lowerKeys.has(key.toLowerCase()) ? REDACTED : visit(replaceAgent(source[key], key));
+      for (const [key, value] of Object.entries(source)) {
+        const reducedValue = lowerKeys.has(key.toLowerCase()) ? REDACTED : visit(value);
         if (!utils$1.isUndefined(reducedValue)) {
           result[key] = reducedValue;
         }
@@ -125779,254 +125584,6 @@ function redactConfig(config, redactKeys, replaceAgent) {
     return result;
   };
   return visit(config);
-}
-
-// A response body is parsed server data, so a plain object carrying
-// `isAxiosError: true` is not treated as an error. Only real errors are. The
-// internal `[[ErrorData]]` check also matches an error from another realm (an
-// iframe or a `vm` context), which fails `instanceof` here.
-function isAxiosErrorLike(value) {
-  if (value instanceof AxiosError) {
-    return true;
-  }
-  if (!(value instanceof Error) && Object.prototype.toString.call(value) !== '[object Error]') {
-    return false;
-  }
-  return utils$1.hasOwnProp(value, 'isAxiosError') && value.isAxiosError === true;
-}
-function isUnsafeSnapshotKey(key) {
-  return key === '__proto__' || key === 'constructor' || key === 'prototype';
-}
-
-// Response bodies are controlled by the server, so the snapshot only walks this
-// many levels deep. Deeper values are omitted, like cyclic back-edges, which
-// keeps `toJSON()` well clear of the call stack limit.
-const MAX_SNAPSHOT_DEPTH = 100;
-
-// Binary bodies are omitted rather than copied byte by byte into the snapshot.
-function isBinarySnapshotValue(value) {
-  return utils$1.isArrayBuffer(value) || utils$1.isArrayBufferView(value) || utils$1.isBlob(value) || utils$1.isFile(value);
-}
-
-// Arrays keep their prototype so callers can still use array methods on the
-// snapshot. A non-enumerable own `toJSON` set to undefined shadows any hook a
-// polluted `Array.prototype` or `Object.prototype` adds, and `JSON.stringify`
-// ignores it because it is not a function.
-function createSnapshotArray(length) {
-  const array = new Array(length);
-  Object.defineProperty(array, 'toJSON', {
-    __proto__: null,
-    value: undefined
-  });
-  return array;
-}
-
-// Define each element as an own property, so neither an accessor nor a value
-// that a polluted `Array.prototype` adds at that index is ever used.
-function setSnapshotElement(array, index, value) {
-  Object.defineProperty(array, index, {
-    __proto__: null,
-    value,
-    writable: true,
-    enumerable: true,
-    configurable: true
-  });
-}
-
-// Iterate Sets with the built-in iterator, so a subclass cannot substitute its own.
-// It checks the internal Set slot itself, so it also accepts a Set created in
-// another realm (an iframe or a `vm` context) and throws for a lookalike.
-const setValues = typeof Set !== 'undefined' ? Set.prototype.values : null;
-
-// `valueOf` of each boxed primitive type, read once. Calling one on a value
-// without the matching internal slot throws, so a spoofed `Symbol.toStringTag`
-// cannot pass an ordinary object off as a boxed primitive.
-const boxedPrimitiveValueOf = {
-  '[object Number]': Number.prototype.valueOf,
-  '[object String]': String.prototype.valueOf,
-  '[object Boolean]': Boolean.prototype.valueOf
-};
-if (utils$1.isFunction(utils$1.global.BigInt)) {
-  boxedPrimitiveValueOf['[object BigInt]'] = utils$1.global.BigInt.prototype.valueOf;
-}
-
-// Return `{ value }` with the primitive inside a boxed `Number`, `String`,
-// `Boolean` or `BigInt` object, as `JSON.stringify` unwraps them, or undefined.
-function unboxPrimitive(value) {
-  const valueOf = boxedPrimitiveValueOf[Object.prototype.toString.call(value)];
-  if (!valueOf) {
-    return undefined;
-  }
-  try {
-    return {
-      value: valueOf.call(value)
-    };
-  } catch (err) {
-    return undefined;
-  }
-}
-
-// Cycle-safe plain snapshot for error response payloads. Expands custom `toJSON`
-// hooks (on plain objects too) before applying `redact` keys so secrets cannot
-// bypass redaction. Like `JSON.stringify`, a hook is called with its property
-// key, a `toJSON` result is not expanded a second time, a hook returning its
-// own object serializes that object's fields, boxed primitives are unwrapped,
-// and a dropped array element becomes `null` so later elements keep their
-// index. Functions (including `toJSON` hooks) and symbols are dropped and
-// bigints become strings, so the snapshot is always safe to `JSON.stringify`.
-// Axios errors, streams and binary bodies are omitted. Objects in the snapshot
-// have a null prototype and arrays shadow `toJSON`, so a polluted prototype
-// hook cannot run when a logger stringifies the snapshot. Returns undefined instead of throwing when the value
-// cannot be read (for example, a throwing getter).
-function snapshotErrorResponseValue(source, rootKey, redactKeys) {
-  const lowerKeys = new Set((redactKeys || []).map(k => String(k).toLowerCase()));
-  // The ancestors being walked. A Set, not an array, so an index setter that a
-  // polluted `Array.prototype` adds cannot drop entries and hide a cycle.
-  const seen = new Set();
-  const visit = (value, key, depth, isToJSONResult) => {
-    if (typeof value === 'bigint') {
-      return value.toString();
-    }
-    if (typeof value === 'function' || typeof value === 'symbol') {
-      return undefined;
-    }
-    if (value === null || typeof value !== 'object') {
-      return value;
-    }
-    if (depth > MAX_SNAPSHOT_DEPTH || isBinarySnapshotValue(value) || utils$1.isStream(value) || utils$1.isReadableStream(value) || isAxiosErrorLike(value) || seen.has(value)) {
-      return undefined;
-    }
-
-    // Only hooks on the value or its own prototype chain are used, so a
-    // polluted `Object.prototype.toJSON` is never called. The property is read
-    // once, so a getter cannot return a different hook from the one checked.
-    let hook;
-    if (!isToJSONResult && hasOwnOrPrototypeToJSON(value)) {
-      try {
-        hook = value.toJSON;
-      } catch (err) {
-        return undefined;
-      }
-    }
-    if (utils$1.isFunction(hook)) {
-      let expanded;
-      try {
-        expanded = hook.call(value, key);
-      } catch (err) {
-        return undefined;
-      }
-      // A hook that returns its own object falls through and serializes that
-      // object's fields. Otherwise keep the source in `seen` while walking the
-      // result, so a result that points back at it is treated as a cycle.
-      if (expanded !== value) {
-        seen.add(value);
-        const result = visit(expanded, key, depth, true);
-        seen.delete(value);
-        return result;
-      }
-    }
-    const unboxed = unboxPrimitive(value);
-    if (unboxed) {
-      return visit(unboxed.value, key, depth, true);
-    }
-    let setIterator;
-    if (setValues && (value instanceof Set || Object.prototype.toString.call(value) === '[object Set]')) {
-      try {
-        setIterator = setValues.call(value);
-      } catch (err) {
-        // Not a real Set: serialize its fields like any other object.
-      }
-    }
-    seen.add(value);
-
-    // Like `JSON.stringify`, a dropped array element becomes `null` so the
-    // elements after it keep their index.
-    // An index listed in `redact` is redacted, as an object key with the same
-    // name would be.
-    const toElement = (element, index) => {
-      const elementKey = String(index);
-      if (lowerKeys.has(elementKey)) {
-        return REDACTED;
-      }
-      const reducedValue = visit(element, elementKey, depth + 1, false);
-      return utils$1.isUndefined(reducedValue) ? null : reducedValue;
-    };
-    let result;
-    if (setIterator) {
-      result = createSnapshotArray(0);
-      for (const element of setIterator) {
-        setSnapshotElement(result, result.length, toElement(element, result.length));
-      }
-    } else if (utils$1.isArray(value)) {
-      // Walk the indices directly rather than through an overridable
-      // `forEach`, as `JSON.stringify` does. A hole becomes an own `null`,
-      // which is what `JSON.stringify` writes for it, so the snapshot never
-      // reads an inherited value at that index.
-      result = createSnapshotArray(value.length);
-      for (let i = 0; i < result.length; i++) {
-        setSnapshotElement(result, i, utils$1.hasOwnProp(value, i) ? toElement(value[i], i) : null);
-      }
-    } else {
-      result = Object.create(null);
-      for (const [entryKey, nested] of Object.entries(value)) {
-        if (isUnsafeSnapshotKey(entryKey)) {
-          continue;
-        }
-        const reducedValue = lowerKeys.has(entryKey.toLowerCase()) ? REDACTED : visit(nested, entryKey, depth + 1, false);
-        if (!utils$1.isUndefined(reducedValue)) {
-          result[entryKey] = reducedValue;
-        }
-      }
-    }
-    seen.delete(value);
-    return result;
-  };
-  try {
-    return visit(source, rootKey, 0, false);
-  } catch (err) {
-    return undefined;
-  }
-}
-
-// Build a plain-object snapshot of the error `response` without `config` or
-// `request` references that would re-introduce circular JSON issues (#4836).
-function serializeErrorResponse(response, redactKeys) {
-  if (!response || typeof response !== 'object') {
-    return undefined;
-  }
-  const keys = utils$1.isArray(redactKeys) ? redactKeys : [];
-  const lowerKeys = new Set(keys.map(k => String(k).toLowerCase()));
-  const snapshot = Object.create(null);
-
-  // `status` is never redacted: the error already exposes it as `status`, and
-  // its message usually includes it.
-  if (utils$1.hasOwnProp(response, 'status')) {
-    snapshot.status = response.status;
-  }
-  if (utils$1.hasOwnProp(response, 'statusText')) {
-    snapshot.statusText = lowerKeys.has('statustext') ? REDACTED : response.statusText;
-  }
-  if (utils$1.hasOwnProp(response, 'headers') && response.headers != null) {
-    if (lowerKeys.has('headers')) {
-      snapshot.headers = REDACTED;
-    } else {
-      const serializedHeaders = snapshotErrorResponseValue(response.headers, 'headers', keys);
-      if (!utils$1.isUndefined(serializedHeaders)) {
-        snapshot.headers = serializedHeaders;
-      }
-    }
-  }
-  if (utils$1.hasOwnProp(response, 'data')) {
-    if (lowerKeys.has('data')) {
-      snapshot.data = REDACTED;
-    } else {
-      const serializedData = snapshotErrorResponseValue(response.data, 'data', keys);
-      if (!utils$1.isUndefined(serializedData)) {
-        snapshot.data = serializedData;
-      }
-    }
-  }
-  return snapshot;
 }
 function stringifySafely$1(value) {
   try {
@@ -126044,60 +125601,6 @@ function aggregateErrorMessage(error) {
     }
   }).filter(Boolean).join('; ');
   return message || error.name || 'AggregateError';
-}
-
-// Shared with `Axios.prototype.request`, which splices the reconstructed
-// caller frames in ahead of this marker.
-const CAUSED_BY_SEPARATOR = '\nCaused by: ';
-const $causeStack = Symbol('causeStack');
-
-// Match the section we appended, not marker-like text in an error message or
-// a replacement stack supplied by the caller. Do not re-read the cause's stack.
-function getCauseStackIndex(error, stack) {
-  const causeStack = utils$1.hasOwnProp(error, $causeStack) && error[$causeStack];
-  return causeStack && stack.endsWith(causeStack) ? stack.length - causeStack.length : -1;
-}
-
-/**
- * Append the stack of a wrapped error to `target.stack`.
- *
- * `cause` already exposes the original error for tooling that walks the standard
- * cause chain, but many error reporters read `stack` and nothing else. Inlining
- * the wrapped stack there means those reporters surface the underlying failure
- * instead of the axios frames that normalized it (see #6670).
- *
- * Every read is defensive: a custom `Error.prepareStackTrace` hook, a runtime
- * without stack support, or a replaced `stack` property can leave the value
- * missing, non-string, or read-only, and normalizing an error must not throw
- * because of that.
- *
- * @param {Error} target The AxiosError being built.
- * @param {Error} source The error being wrapped.
- *
- * @returns {void}
- */
-function appendCauseStack(target, source) {
-  try {
-    const sourceStack = source && source.stack;
-    if (typeof sourceStack !== 'string' || !sourceStack) {
-      return;
-    }
-    const targetStack = target.stack;
-    if (typeof targetStack !== 'string' || !targetStack) {
-      return;
-    }
-
-    // Each call to `from()` creates a fresh target. Re-wrapping includes the
-    // previous stack verbatim, adding one cause section per wrap.
-    const causeStack = CAUSED_BY_SEPARATOR + sourceStack;
-    target.stack = targetStack + causeStack;
-    Object.defineProperty(target, $causeStack, {
-      __proto__: null,
-      value: causeStack
-    });
-  } catch (e) {
-    // Ignore failures from custom stack hooks or un-writable stack properties.
-  }
 }
 class AxiosError extends Error {
   static from(error, code, config, request, response, customProps) {
@@ -126123,10 +125626,6 @@ class AxiosError extends Error {
       configurable: true
     });
     axiosError.name = error.name;
-
-    // Inline the wrapped stack for reporters that read only `stack`; the `cause`
-    // property above already covers cause-aware tooling.
-    appendCauseStack(axiosError, error);
 
     // Preserve status from the original error if not already set from response
     if (error.status != null && axiosError.status == null) {
@@ -126179,10 +125678,8 @@ class AxiosError extends Error {
     // existing serialization behavior unchanged.
     const config = this.config;
     const redactKeys = config && utils$1.hasOwnProp(config, 'redact') ? config.redact : undefined;
-    const replaceAgent = createAgentReplacer(config);
-    const serializedConfig = utils$1.isArray(redactKeys) && redactKeys.length > 0 ? redactConfig(config, redactKeys, replaceAgent) : utils$1.toJSONObject(config, replaceAgent);
-    const serializeResponse = config && utils$1.hasOwnProp(config, 'serializeErrorResponse') && config.serializeErrorResponse === true;
-    const json = {
+    const serializedConfig = utils$1.isArray(redactKeys) && redactKeys.length > 0 ? redactConfig(config, redactKeys) : utils$1.toJSONObject(config);
+    return {
       // Standard
       message: this.message,
       name: this.name,
@@ -126199,21 +125696,6 @@ class AxiosError extends Error {
       code: this.code,
       status: this.status
     };
-    if (serializeResponse) {
-      // Loggers call toJSON() while handling an error, so a response that
-      // cannot be read or snapshotted is left out instead of throwing.
-      let serializedResponse;
-      try {
-        const response = this.response;
-        serializedResponse = response ? serializeErrorResponse(response, redactKeys) : undefined;
-      } catch (err) {
-        serializedResponse = undefined;
-      }
-      if (serializedResponse !== undefined) {
-        json.response = serializedResponse;
-      }
-    }
-    return json;
   }
 }
 
@@ -126569,15 +126051,6 @@ function trimHandlers(handlers) {
     handlers.pop();
   }
 }
-
-// Preserve the array-key coercion used before IDs were stored in a Map, without
-// treating null, empty strings, or noncanonical numeric strings as ID zero.
-function normalizeHandlerId(id) {
-  if (typeof id === 'string' && id !== '' && String(Number(id)) === id) {
-    return Number(id);
-  }
-  return id;
-}
 function syncHandlerEntries(manager, internals) {
   const handlers = manager.handlers;
   const length = countHandlers(handlers);
@@ -126622,10 +126095,8 @@ class InterceptorManager {
     const handler = {
       fulfilled,
       rejected,
-      // Options from a class or template object are read as usual; a value
-      // only inherited from Object.prototype is ignored.
-      synchronous: options && utils$1.hasOwnInPrototypeChain(options, 'synchronous') ? options.synchronous : false,
-      runWhen: options && utils$1.hasOwnInPrototypeChain(options, 'runWhen') ? options.runWhen : null
+      synchronous: options ? options.synchronous : false,
+      runWhen: options ? options.runWhen : null
     };
     const internals = this[$internals];
     if (this.handlers == null) {
@@ -126652,10 +126123,9 @@ class InterceptorManager {
   eject(id) {
     const internals = this[$internals];
     syncHandlerEntries(this, internals);
-    const handlerId = normalizeHandlerId(id);
-    const entry = internals.handlerEntries.get(handlerId);
+    const entry = internals.handlerEntries.get(id);
     if (entry) {
-      internals.handlerEntries.delete(handlerId);
+      internals.handlerEntries.delete(id);
 
       // Ignore IDs invalidated by clear or direct replacement of handlers.
       if (this.handlers[entry.index] !== entry.handler) {
@@ -126719,8 +126189,7 @@ var transitionalDefaults = {
   clarifyTimeoutError: false,
   legacyInterceptorReqResOrdering: true,
   advertiseZstdAcceptEncoding: false,
-  validateStatusUndefinedResolves: true,
-  encodeBasicAuthUsername: false
+  validateStatusUndefinedResolves: true
 };
 
 var URLSearchParams = url.URLSearchParams;
@@ -126875,24 +126344,6 @@ function arrayToObject(arr) {
   }
   return obj;
 }
-function normalizeArray(value) {
-  if (!utils$1.isArray(value)) return value;
-  const keys = Object.keys(value);
-  return keys.length !== value.length || keys.some((key, index) => key !== String(index)) ? arrayToObject(value) : value;
-}
-function normalizeArrays(obj) {
-  const pending = [obj];
-  while (pending.length) {
-    const target = pending.pop();
-    Object.keys(target).forEach(key => {
-      const value = target[key] = normalizeArray(target[key]);
-      if (utils$1.isArray(value) || utils$1.isPlainObject(value)) {
-        pending.push(value);
-      }
-    });
-  }
-  return obj;
-}
 
 /**
  * It takes a FormData object and returns a JavaScript object
@@ -126911,7 +126362,6 @@ function formDataToJSON(formData) {
     name = !name && utils$1.isArray(target) ? target.length : name;
     if (isLast) {
       if (utils$1.hasOwnProp(target, name)) {
-        target[name] = normalizeArray(target[name]);
         target[name] = utils$1.isArray(target[name]) ? target[name].concat(value) : [target[name], value];
       } else {
         target[name] = value;
@@ -126932,7 +126382,7 @@ function formDataToJSON(formData) {
     utils$1.forEachEntry(formData, (name, value) => {
       buildPath(parsePropPath(name), value, obj, 0);
     });
-    return normalizeArrays(obj);
+    return obj;
   }
   return null;
 }
@@ -127151,13 +126601,6 @@ function combineURLs(baseURL, relativeURL) {
   while (end > 0 && baseURL.charCodeAt(end - 1) === 47) {
     end--;
   }
-  if (end === 0) {
-    // A base made only of slashes points at the root of the current origin.
-    // Drop leading slashes, backslashes, tabs and newlines from the relative
-    // URL as well: URL parsers ignore tabs and newlines and treat '\\' as '/',
-    // so leaving them would turn the result into a protocol-relative URL.
-    return '/' + relativeURL.replace(/^[/\\\t\n\r]+/, '');
-  }
   return baseURL.slice(0, end) + '/' + relativeURL.replace(/^\/+/, '');
 }
 
@@ -127238,34 +126681,7 @@ function buildFullPath(baseURL, requestedURL, allowAbsoluteUrls, config) {
   return requestedURL;
 }
 
-// Resolves the proxy for a URL from the standard proxy environment variables.
-// Adapted from proxy-from-env 2.1.0 (https://github.com/Rob--W/proxy-from-env).
-// A variable that is not set on process.env itself is ignored when
-// Object.prototype has a property of the same name. The port of a parsed URL
-// is also read as a decimal number.
-//
-// proxy-from-env is distributed under the MIT License:
-//
-// Copyright (C) 2016-2018 Rob Wu <rob@robwu.nl>
-//
-// Permission is hereby granted, free of charge, to any person obtaining a copy of
-// this software and associated documentation files (the "Software"), to deal in
-// the Software without restriction, including without limitation the rights to
-// use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-// of the Software, and to permit persons to whom the Software is furnished to do
-// so, subject to the following conditions:
-//
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-//
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-// FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-// COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-// IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-// CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-const hasOwnProperty = Object.prototype.hasOwnProperty;
-const DEFAULT_PORTS$1 = {
+var DEFAULT_PORTS$1 = {
   ftp: 21,
   gopher: 70,
   http: 80,
@@ -127276,119 +126692,101 @@ const DEFAULT_PORTS$1 = {
 function parseUrl(urlString) {
   try {
     return new URL(urlString);
-  } catch (err) {
+  } catch {
     return null;
   }
 }
 
 /**
- * Read one environment variable without trusting Object.prototype.
- *
- * A name that is not set on process.env itself is ignored when Object.prototype
- * has a property of the same name. Any other name is read as usual, so an env
- * object that a test runner replaces or wraps keeps working.
- *
- * @param {string} name The exact name of the environment variable.
- * @returns {string|undefined} The value, or undefined when it must not be used.
- */
-function readEnv(name) {
-  const env = process.env;
-  if (name in Object.prototype && !hasOwnProperty.call(env, name)) {
-    return undefined;
-  }
-  return env[name];
-}
-
-/**
- * Get the value of an environment variable, preferring the lower-case name.
- *
- * @param {string} key The name of the environment variable.
- * @returns {string} The value, or an empty string when it is not set.
- */
-function getEnv(key) {
-  return readEnv(key.toLowerCase()) || readEnv(key.toUpperCase()) || '';
-}
-
-/**
- * Determine whether a request to the given host and port should be proxied,
- * according to no_proxy.
- *
- * @param {string} hostname The host of the URL, with IPv6 brackets kept.
- * @param {number} port The effective port of the URL.
- * @returns {boolean} Whether the request should be proxied.
- */
-function shouldProxy(hostname, port) {
-  const noProxy = getEnv('no_proxy').toLowerCase();
-  if (!noProxy) {
-    return true;
-  }
-  if (noProxy === '*') {
-    return false;
-  }
-  return noProxy.split(/[,\s]/).every(entry => {
-    if (!entry) {
-      return true;
-    }
-    const parsedEntry = entry.match(/^(.+):(\d+)$/);
-    let entryHostname = parsedEntry ? parsedEntry[1] : entry;
-    const entryPort = parsedEntry ? parseInt(parsedEntry[2], 10) : 0;
-    if (entryPort && entryPort !== port) {
-      return true;
-    }
-    if (!/^[.*]/.test(entryHostname)) {
-      return hostname !== entryHostname;
-    }
-    if (entryHostname.charAt(0) === '*') {
-      entryHostname = entryHostname.slice(1);
-    }
-    return !hostname.endsWith(entryHostname);
-  });
-}
-
-/**
- * Get the proxy URL that should handle a request to the given URL.
- *
- * @param {string|URL|Object} url The request URL, a URL instance, or a
- *   compatible object such as the result of url.parse.
- * @returns {string} The proxy URL, or an empty string when no proxy applies.
+ * @param {string|object|URL} url - The URL as a string or URL instance, or a
+ *   compatible object (such as the result from legacy url.parse).
+ * @return {string} The URL of the proxy that should handle the request to the
+ *  given URL. If no proxy is set, this will be an empty string.
  */
 function getProxyForUrl(url) {
-  const parsedUrl = (typeof url === 'string' ? parseUrl(url) : url) || {};
-  let proto = parsedUrl.protocol;
-  let hostname = parsedUrl.host;
-  let port = parsedUrl.port;
+  var parsedUrl = (typeof url === 'string' ? parseUrl(url) : url) || {};
+  var proto = parsedUrl.protocol;
+  var hostname = parsedUrl.host;
+  var port = parsedUrl.port;
   if (typeof hostname !== 'string' || !hostname || typeof proto !== 'string') {
-    return '';
+    return ''; // Don't proxy URLs without a valid scheme or host.
   }
   proto = proto.split(':', 1)[0];
-  // Strip the port this way rather than using parsedUrl.hostname so the
-  // brackets around IPv6 addresses are kept.
+  // Stripping ports in this way instead of using parsedUrl.hostname to make
+  // sure that the brackets around IPv6 addresses are kept.
   hostname = hostname.replace(/:\d*$/, '');
-  port = parseInt(port, 10) || DEFAULT_PORTS$1[proto] || 0;
+  port = parseInt(port) || DEFAULT_PORTS$1[proto] || 0;
   if (!shouldProxy(hostname, port)) {
-    return '';
+    return ''; // Don't proxy URLs that match NO_PROXY.
   }
-  let proxy = getEnv(proto + '_proxy') || getEnv('all_proxy');
+  var proxy = getEnv(proto + '_proxy') || getEnv('all_proxy');
   if (proxy && proxy.indexOf('://') === -1) {
-    // No scheme in the proxy value: default to the request URL's scheme.
+    // Missing scheme in proxy, default to the requested URL's scheme.
     proxy = proto + '://' + proxy;
   }
   return proxy;
 }
 
-const VERSION = "1.23.0";
+/**
+ * Determines whether a given URL should be proxied.
+ *
+ * @param {string} hostname - The host name of the URL.
+ * @param {number} port - The effective port of the URL.
+ * @returns {boolean} Whether the given URL should be proxied.
+ * @private
+ */
+function shouldProxy(hostname, port) {
+  var NO_PROXY = getEnv('no_proxy').toLowerCase();
+  if (!NO_PROXY) {
+    return true; // Always proxy if NO_PROXY is not set.
+  }
+  if (NO_PROXY === '*') {
+    return false; // Never proxy if wildcard is set.
+  }
+  return NO_PROXY.split(/[,\s]/).every(function (proxy) {
+    if (!proxy) {
+      return true; // Skip zero-length hosts.
+    }
+    var parsedProxy = proxy.match(/^(.+):(\d+)$/);
+    var parsedProxyHostname = parsedProxy ? parsedProxy[1] : proxy;
+    var parsedProxyPort = parsedProxy ? parseInt(parsedProxy[2]) : 0;
+    if (parsedProxyPort && parsedProxyPort !== port) {
+      return true; // Skip if ports don't match.
+    }
+    if (!/^[.*]/.test(parsedProxyHostname)) {
+      // No wildcards, so stop proxying if there is an exact match.
+      return hostname !== parsedProxyHostname;
+    }
+    if (parsedProxyHostname.charAt(0) === '*') {
+      // Remove leading wildcard.
+      parsedProxyHostname = parsedProxyHostname.slice(1);
+    }
+    // Stop proxying if the hostname ends with the no_proxy host.
+    return !hostname.endsWith(parsedProxyHostname);
+  });
+}
+
+/**
+ * Get the value for an environment variable.
+ *
+ * @param {string} key - The name of the environment variable.
+ * @return {string} The value of the environment variable.
+ * @private
+ */
+function getEnv(key) {
+  return process.env[key.toLowerCase()] || process.env[key.toUpperCase()] || '';
+}
+
+const VERSION = "1.20.0";
 
 function parseProtocol(url) {
   const match = /^([-+\w]{1,25}):(?:\/\/)?/.exec(url);
-  return match && match[1].toLowerCase() || '';
+  return match && match[1] || '';
 }
 
 // RFC 2397: data:[<mediatype>][;base64],<data>
 // mediatype = type/subtype followed by optional ;name=value parameters
-// The `i` flag makes the `;base64` token case-insensitive, matching the WHATWG
-// URL/Fetch data URL processor (and therefore the fetch adapter and browsers).
-// The remaining character classes do not depend on letter case.
-const DATA_URL_PATTERN = /^([^,;/]+\/[^,;/]+)?((?:;[^,;=]+=[^,;]+)*)(;base64)?,([\s\S]*)$/i;
+const DATA_URL_PATTERN = /^([^,;/]+\/[^,;/]+)?((?:;[^,;=]+=[^,;]+)*)(;base64)?,([\s\S]*)$/;
 
 /**
  * Parse data uri to a Buffer or Blob
@@ -127425,7 +126823,7 @@ function fromDataURI(uri, asBlob, options) {
     } else if (params) {
       mime = 'text/plain' + params;
     }
-    const buffer = encoding === 'base64' ? Buffer.from(body.replace(/%([\da-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16))), 'base64') : Buffer.from(decodeURIComponent(body), encoding);
+    const buffer = encoding === 'base64' ? Buffer.from(body, 'base64') : Buffer.from(decodeURIComponent(body), encoding);
     if (asBlob) {
       if (!_Blob) {
         throw new AxiosError('Blob is not supported', AxiosError.ERR_NOT_SUPPORT);
@@ -127514,10 +126912,7 @@ class AxiosTransformStream extends stream.Transform {
     const timeWindow = internals.timeWindow;
     const divider = 1000 / timeWindow;
     const bytesThreshold = maxRate / divider;
-    let minChunkSize = internals.minChunkSize !== false ? Math.max(internals.minChunkSize, bytesThreshold * 0.01) : 0;
-    if (maxRate) {
-      minChunkSize = Math.min(bytesThreshold, minChunkSize);
-    }
+    const minChunkSize = internals.minChunkSize !== false ? Math.max(internals.minChunkSize, bytesThreshold * 0.01) : 0;
     const pushChunk = (_chunk, _callback) => {
       const bytes = Buffer.byteLength(_chunk);
       internals.bytesSeen += bytes;
@@ -127533,9 +126928,6 @@ class AxiosTransformStream extends stream.Transform {
       }
     };
     const transformChunk = (_chunk, _callback) => {
-      if (this.destroyed) {
-        return _callback();
-      }
       const chunkSize = Buffer.byteLength(_chunk);
       let chunkRemainder = null;
       let maxChunkSize = readableHighWaterMark;
@@ -127559,9 +126951,7 @@ class AxiosTransformStream extends stream.Transform {
           }, timeWindow - passed);
         }
         if (bytesLeft < maxChunkSize) {
-          // A buffer boundary must consume at least one byte. Carry any
-          // fractional allowance forward in the next accounting window.
-          maxChunkSize = Math.max(1, Math.floor(bytesLeft));
+          maxChunkSize = bytesLeft;
         }
       }
       if (maxChunkSize && chunkSize > maxChunkSize && chunkSize - maxChunkSize > minChunkSize) {
@@ -127602,8 +126992,8 @@ const readBlob = async function* (blob) {
 
 const BOUNDARY_ALPHABET = platform.ALPHABET.ALPHA_DIGIT + '-_';
 const textEncoder = typeof TextEncoder === 'function' ? new TextEncoder() : new util.TextEncoder();
-const CRLF$1 = '\r\n';
-const CRLF_BYTES = textEncoder.encode(CRLF$1);
+const CRLF = '\r\n';
+const CRLF_BYTES = textEncoder.encode(CRLF);
 const CRLF_BYTES_COUNT = 2;
 class FormDataPart {
   constructor(name, value) {
@@ -127611,14 +127001,14 @@ class FormDataPart {
       escapeName
     } = this.constructor;
     const isStringValue = utils$1.isString(value);
-    let headers = `Content-Disposition: form-data; name="${escapeName(name)}"${!isStringValue && value.name ? `; filename="${escapeName(value.name)}"` : ''}${CRLF$1}`;
+    let headers = `Content-Disposition: form-data; name="${escapeName(name)}"${!isStringValue && value.name ? `; filename="${escapeName(value.name)}"` : ''}${CRLF}`;
     if (isStringValue) {
-      value = textEncoder.encode(String(value).replace(/\r?\n|\r\n?/g, CRLF$1));
+      value = textEncoder.encode(String(value).replace(/\r?\n|\r\n?/g, CRLF));
     } else {
       const safeType = String(value.type || 'application/octet-stream').replace(/[\r\n]/g, '');
-      headers += `Content-Type: ${safeType}${CRLF$1}`;
+      headers += `Content-Type: ${safeType}${CRLF}`;
     }
-    this.headers = textEncoder.encode(headers + CRLF$1);
+    this.headers = textEncoder.encode(headers + CRLF);
     this.contentLength = isStringValue ? value.byteLength : value.size;
     this.size = this.headers.byteLength + this.contentLength + CRLF_BYTES_COUNT;
     this.name = name;
@@ -127656,8 +127046,8 @@ const formDataToStream = (form, headersHandler, options) => {
   if (boundary.length < 1 || boundary.length > 70) {
     throw new Error('boundary must be 1-70 characters long');
   }
-  const boundaryBytes = textEncoder.encode('--' + boundary + CRLF$1);
-  const footerBytes = textEncoder.encode('--' + boundary + '--' + CRLF$1);
+  const boundaryBytes = textEncoder.encode('--' + boundary + CRLF);
+  const footerBytes = textEncoder.encode('--' + boundary + '--' + CRLF);
   let contentLength = footerBytes.byteLength;
   const parts = Array.from(form.entries()).map(([name, value]) => {
     const part = new FormDataPart(name, value);
@@ -127765,7 +127155,7 @@ class Http2Sessions {
           timer = null;
         }
         stream.once('close', () => {
-          if (! --streamsCount && !removed) {
+          if (! --streamsCount) {
             timer = setTimeout(() => {
               timer = null;
               removeSession();
@@ -127777,7 +127167,6 @@ class Http2Sessions {
     }
     session.once('close', removeSession);
     session.once('error', removeSession);
-    session.once('goaway', removeSession);
     let entry = [session, options];
     authoritySessions ? authoritySessions.push(entry) : authoritySessions = this.sessions[authority] = [entry];
     return session;
@@ -128056,20 +127445,7 @@ const normalizeNoProxyHost = hostname => {
   if (hostname.charAt(0) === '[' && hostname.charAt(hostname.length - 1) === ']') {
     hostname = hostname.slice(1, -1);
   }
-  let trimmed = trimTrailingDots(hostname);
-  if (trimmed.indexOf(':') !== -1) {
-    try {
-      trimmed = new URL('http://[' + trimmed + ']/').hostname.slice(1, -1);
-    } catch (_err) {
-      return trimmed;
-    }
-  } else if (/[\u0080-\uffff]/.test(trimmed)) {
-    const prefix = /^[*.]+/.exec(trimmed);
-    const start = prefix ? prefix[0] : '';
-    const ascii = url.domainToASCII(trimmed.slice(start.length));
-    if (!ascii) return '';
-    trimmed = start + trimTrailingDots(ascii);
-  }
+  const trimmed = trimTrailingDots(hostname);
 
   // IPv4 shorthand/octal/hex → dotted-decimal; helper is a no-op for inputs
   // containing ':' (IPv6 and IPv4-mapped IPv6) so we fall through to unmap.
@@ -128172,7 +127548,7 @@ function shouldBypassProxy(location) {
   } catch (_err) {
     return false;
   }
-  const noProxy = getEnv('no_proxy').toLowerCase();
+  const noProxy = (process.env.no_proxy || process.env.NO_PROXY || '').toLowerCase();
   if (!noProxy) {
     return false;
   }
@@ -128332,7 +127708,7 @@ const asyncDecorator = (fn, scheduler = utils$1.asap) => (...args) => scheduler(
  * Estimate data: URL byte lengths *without* allocating large buffers.
  * - Fetch percent-decodes a base64 body before decoding it.
  * - Node's Buffer.from(body, 'base64') sizes its backing allocation from the
- *   percent-decoded body, including ignored characters and content after padding.
+ *   raw body, including ignored characters and content after padding.
  * - Non-base64 data is percent-decoded and then encoded as UTF-8.
  */
 const isHexDigit = charCode => charCode >= 48 && charCode <= 57 || charCode >= 65 && charCode <= 70 || charCode >= 97 && charCode <= 102;
@@ -128372,27 +127748,6 @@ const estimateBase64BufferAllocation = body => {
   }
   return Math.floor((len - padding) * 3 / 4);
 };
-const estimatePercentDecodedBase64BufferAllocation = body => {
-  // Ordinary Base64 needs only its length and trailing padding.
-  if (body.indexOf('%') === -1) {
-    return estimateBase64BufferAllocation(body);
-  }
-  let length = 0;
-  let previous = 0;
-  let last = 0;
-  for (let i = 0, len = body.length; i < len; i++) {
-    let code = body.charCodeAt(i);
-    if (code === 37 /* '%' */ && isPercentEncodedByte(body, i, len)) {
-      code = hexValue(body.charCodeAt(i + 1)) * 16 + hexValue(body.charCodeAt(i + 2));
-      i += 2;
-    }
-    length++;
-    previous = last;
-    last = code;
-  }
-  const padding = last === 61 ? previous === 61 ? 2 : 1 : 0;
-  return Math.floor((length - padding) * 3 / 4);
-};
 const estimatePercentDecodedBase64Bytes = body => {
   const len = body.length;
   let significant = 0;
@@ -128425,14 +127780,14 @@ const estimatePercentDecodedBase64Bytes = body => {
   }
   return base64Bytes(significant);
 };
-const estimateDataURLBytes = (url, estimateBase64, base64Pattern) => {
+const estimateDataURLBytes = (url, estimateBase64) => {
   if (!url || typeof url !== 'string') return 0;
-  if (!/^data:/i.test(url)) return 0;
+  if (!url.startsWith('data:')) return 0;
   const comma = url.indexOf(',');
   if (comma < 0) return 0;
   const meta = url.slice(5, comma);
   const body = url.slice(comma + 1);
-  const isBase64 = base64Pattern.test(meta);
+  const isBase64 = /;base64/i.test(meta);
   if (isBase64) {
     return estimateBase64(body);
   }
@@ -128475,18 +127830,17 @@ const estimateDataURLBytes = (url, estimateBase64, base64Pattern) => {
 function estimateDataURLDecodedBytes(url) {
   // Fetch removes URL fragments before processing a data: URL.
   const fragmentIndex = typeof url === 'string' ? url.indexOf('#') : -1;
-  return estimateDataURLBytes(fragmentIndex === -1 ? url : url.slice(0, fragmentIndex), estimatePercentDecodedBase64Bytes, /; *base64[\t\n\f\r ]*$/i);
+  return estimateDataURLBytes(fragmentIndex === -1 ? url : url.slice(0, fragmentIndex), estimatePercentDecodedBase64Bytes);
 }
 
 /**
- * Estimate the Buffer backing allocation used after Node's percent-decoding step.
+ * Estimate the Buffer backing allocation used by Node's raw base64 decoder.
  *
  * @param {string} url
  * @returns {number}
  */
 function estimateDataURLBufferAllocation(url) {
-  // Match fromDataURI's case-insensitive protocol and encoding suffix.
-  return estimateDataURLBytes(url, estimatePercentDecodedBase64BufferAllocation, /;base64$/i);
+  return estimateDataURLBytes(url, estimateBase64BufferAllocation);
 }
 
 const zlibOptions = {
@@ -128516,17 +127870,6 @@ const isHttps = /https:?/;
 // the request currently owning that socket across keep-alive reuse (issue #10780).
 const kAxiosSocketListener = Symbol('axios.http.socketListener');
 const kAxiosCurrentReq = Symbol('axios.http.currentReq');
-const kAxiosDestroyCleanup = Symbol('axios.http.destroyCleanup');
-
-// Releases socket ownership when a keep-alive agent takes the socket back. The
-// request's 'close' listener does this too, but follow-redirects does not emit
-// 'close' after a successful response, so without this a pooled socket would
-// keep the finished request (and everything it references) reachable until the
-// socket is reused or closed. A request that reuses the socket only receives
-// its 'socket' event on a later tick, so this never clears the next owner.
-function releaseSocketOwner() {
-  this[kAxiosCurrentReq] = null;
-}
 
 // A shared listener avoids retaining an adapter context for the lifetime of a
 // pooled socket. EventEmitter invokes listeners with `this` set to the emitter.
@@ -128548,9 +127891,6 @@ const kAxiosInstalledTunnel = Symbol('axios.http.installedTunnel');
 // so unbounded growth is not a concern in practice.
 const tunnelingAgentCache = new Map();
 const tunnelingAgentCacheUser = new WeakMap();
-const directAgents = new WeakMap();
-const directAgentHooks = ['createConnection', 'getName'];
-const nativeAgentPoolHooks = ['addRequest', 'createSocket', 'removeSocket', 'keepSocketAlive', 'reuseSocket', '_getSession', '_cacheSession', '_evictSession'];
 // Minimum minor versions where Node's HTTP Agent supports native proxyEnv
 // handling. Checking the selected agent below also covers startup modes such
 // as NODE_OPTIONS=--use-env-proxy and --no-use-env-proxy precedence.
@@ -128581,123 +127921,32 @@ function isNodeEnvProxyEnabled(agent, nodeVersion = process.versions && process.
 function getProxyEnvAgent(options, configHttpAgent, configHttpsAgent) {
   return isHttps.test(options.protocol) ? configHttpsAgent || https.globalAgent : configHttpAgent || http.globalAgent;
 }
-function getDirectAgent(configuredAgent, transport) {
-  if (!process.allowedNodeEnvironmentFlags || !process.allowedNodeEnvironmentFlags.has('--use-env-proxy')) {
-    return configuredAgent;
-  }
-  const agent = configuredAgent || transport.globalAgent;
-  const options = agent && agent.options;
-  if (!(agent instanceof transport.Agent) || agent.protocol !== transport.globalAgent.protocol || !options || !utils$1.hasOwnProp(options, 'proxyEnv') || typeof options.proxyEnv !== 'object' || options.proxyEnv === null) {
-    return configuredAgent;
-  }
-
-  // These hooks own pool queues or TLS session state. Neither binding them to
-  // the source agent nor copying them without subclass state preserves their
-  // behavior on a separate direct pool.
-  for (const hook of nativeAgentPoolHooks) {
-    if (utils$1.isFunction(transport.Agent.prototype[hook]) && agent[hook] !== transport.Agent.prototype[hook]) {
-      throw new AxiosError('proxy: false cannot adapt an agent overriding ' + hook + '; use an agent constructed without proxyEnv', AxiosError.ERR_BAD_OPTION_VALUE);
-    }
-  }
-
-  // Node snapshots proxyEnv when constructing the agent. Keep this check
-  // conservative even when the caller later removes protocol-specific entries.
-  let direct = directAgents.get(agent);
-  if (!direct) {
-    direct = new transport.Agent({
-      ...options,
-      proxyEnv: undefined
-    });
-
-    // Agent.destroy() does not emit an event. Keep the associated pool under
-    // the configured agent's lifetime, including agents reused after destroy().
-    const destroy = agent.destroy;
-    agent.destroy = function destroyWithDirectAgent() {
-      try {
-        return destroy.apply(this, arguments);
-      } finally {
-        direct.destroy();
-      }
-    };
-    directAgents.set(agent, direct);
-  }
-
-  // Connections and pool keys do not own the direct pool's queues. Preserve
-  // their configured receiver and refresh hooks that change between requests.
-  for (const hook of directAgentHooks) {
-    direct[hook] = agent[hook] === transport.Agent.prototype[hook] ? transport.Agent.prototype[hook] : bind(agent[hook], agent);
-  }
-  return direct;
-}
-
-// Windows named pipes and Linux abstract sockets (leading NUL byte) are not
-// filesystem paths, so they are compared and connected to as given.
-function isNonFileSocketPath(socketPath) {
-  return /^\\\\[.?]\\pipe\\/i.test(socketPath) || socketPath.charAt(0) === '\0';
-}
-function normalizeSocketPath(socketPath) {
-  return isNonFileSocketPath(socketPath) ? socketPath : path.resolve(socketPath);
-}
-
-// The longest socket path every supported platform accepts: sun_path is 104
-// bytes on macOS and the BSDs and 108 on Linux, including the trailing NUL.
-const MAX_SOCKET_PATH_BYTES = 103;
-
-// The path to connect to when an allowlist is in use. `..` is collapsed
-// lexically, as the allowlist check does, so the path that is connected is the
-// path that was checked.
-//
-// The absolute path is used whenever it fits, so the target does not depend on
-// the working directory when the connection opens (an Agent can open it later,
-// after a process.chdir()). Only when the absolute path is too long is the
-// shorter path relative to the working directory used. Either way the result
-// is never longer than the absolute path, because some Node versions silently
-// truncate a socket path that is too long and would connect to a prefix of it.
-function getConnectSocketPath(socketPath) {
-  if (isNonFileSocketPath(socketPath)) {
-    return socketPath;
-  }
-  const resolved = path.resolve(socketPath);
-  if (path.isAbsolute(socketPath) || Buffer.byteLength(resolved) <= MAX_SOCKET_PATH_BYTES) {
-    return resolved;
-  }
-  const relative = path.relative(process.cwd(), resolved) || '.';
-  return Buffer.byteLength(relative) < Buffer.byteLength(resolved) ? relative : resolved;
-}
-function setDirectAgent(options, configHttpAgent, configHttpsAgent) {
-  const secure = isHttps.test(options.protocol);
-  const agent = getDirectAgent(secure ? configHttpsAgent : configHttpAgent, secure ? https : http);
-  options.agent = agent;
-  if (options.agents) {
-    options.agents[secure ? 'https' : 'http'] = agent;
-  }
-}
 function getTunnelingAgent(agentOptions, userHttpsAgent) {
   const key = agentOptions.protocol + '//' + agentOptions.hostname + ':' + (agentOptions.port || '') + '#' + (agentOptions.auth || '');
   const cache = userHttpsAgent ? tunnelingAgentCacheUser.get(userHttpsAgent) || tunnelingAgentCacheUser.set(userHttpsAgent, new Map()).get(userHttpsAgent) : tunnelingAgentCache;
   let agent = cache.get(key);
   if (agent) return agent;
-  // Preserve per-request TLS options for the proxy connection, with our proxy
-  // fields taking precedence. Global-agent options belong only to the origin
-  // TLS upgrade in the callback below.
+  // Forward the user's TLS options (custom CA, rejectUnauthorized, client cert,
+  // etc.) into the tunneling agent so they apply to the origin TLS upgrade
+  // performed after CONNECT. Our proxy fields take precedence on conflict.
   const merged = userHttpsAgent && userHttpsAgent.options ? {
     ...userHttpsAgent.options,
     ...agentOptions
   } : agentOptions;
   agent = new HttpsProxyAgent(merged);
-  const callback = agent.callback;
-  agent.callback = function axiosTunnelingAgentCallback(req, opts) {
-    // Without a proxy the origin TLS connection would be made by https.globalAgent,
-    // so its options have to reach the tunneled origin too. Resolved per request
-    // because the tunneling agent outlives any one of them.
-    const originTLSAgent = userHttpsAgent || https.globalAgent;
-    const originTLSOptions = originTLSAgent && originTLSAgent.options;
-    // HttpsProxyAgent v5 reads callback opts for the post-CONNECT origin TLS upgrade.
-    return callback.call(this, req, {
-      ...originTLSOptions,
-      ...opts
-    });
-  };
+  if (userHttpsAgent && userHttpsAgent.options) {
+    const originTLSOptions = {
+      ...userHttpsAgent.options
+    };
+    const callback = agent.callback;
+    agent.callback = function axiosTunnelingAgentCallback(req, opts) {
+      // HttpsProxyAgent v5 reads callback opts for the post-CONNECT origin TLS upgrade.
+      return callback.call(this, req, {
+        ...originTLSOptions,
+        ...opts
+      });
+    };
+  }
   agent[kAxiosInstalledTunnel] = true;
   cache.set(key, agent);
   return agent;
@@ -128726,41 +127975,6 @@ const flushOnFinish = (stream, [throttled, flush]) => {
 };
 const http2Sessions = new Http2Sessions();
 
-// Options that follow-redirects reads but axios does not always set.
-// follow-redirects copies the request options into a plain object, so any of
-// these left unset would be read from Object.prototype. hostname and port are
-// only unset for socketPath requests, and sensitiveHeaders only with a custom
-// transport. Checked against follow-redirects 1.16.3; a later release that
-// reads more options needs them added here.
-const REDIRECT_OPTION_KEYS = ['host', 'hostname', 'port', 'pathname', 'search', 'hash', 'query', 'slashes', 'followRedirects', 'trackRedirects', 'sensitiveHeaders'];
-
-// follow-redirects reads these when a response arrives rather than when the
-// request starts, so they are pinned even when nothing is inherited yet.
-const RESPONSE_OPTION_KEYS = new Set(['followRedirects', 'trackRedirects']);
-
-/**
- * Give the options follow-redirects reads an own value whenever one would
- * otherwise be inherited. dispatchBeforeRedirect also resets host, auth and
- * query on each redirect hop. Other keys that are not inherited are left
- * unset, so the options passed to the transport do not change otherwise.
- *
- * The check is against Object.prototype rather than `key in options`: the
- * initial options object has a null prototype, and follow-redirects copies it
- * into a plain object that inherits from Object.prototype.
- *
- * @param {Object<string, any>} options
- */
-function setRedirectDefaults(options) {
-  REDIRECT_OPTION_KEYS.forEach(key => {
-    if (utils$1.hasOwnProp(options, key)) {
-      return;
-    }
-    if (key in Object.prototype || RESPONSE_OPTION_KEYS.has(key)) {
-      options[key] = undefined;
-    }
-  });
-}
-
 /**
  * If the proxy, auth, sensitive header, or config beforeRedirects functions are defined,
  * call them with the options object.
@@ -128770,14 +127984,6 @@ function setRedirectDefaults(options) {
  * @returns {Object<string, any>}
  */
 function dispatchBeforeRedirect(options, responseDetails, requestDetails) {
-  // follow-redirects copies auth and query from a WHATWG URL, which has
-  // neither, so both would otherwise be read from Object.prototype. Own Basic
-  // credentials are restored on same-origin hops by beforeRedirects.auth.
-  options.auth = undefined;
-  options.query = undefined;
-  if (!isSameOriginRedirect(options, requestDetails)) {
-    stripMatchingHeaders(options.headers, new Set(['authorization', 'cookie']));
-  }
   if (options.beforeRedirects.proxy) {
     options.beforeRedirects.proxy(options);
   }
@@ -128787,20 +127993,9 @@ function dispatchBeforeRedirect(options, responseDetails, requestDetails) {
   if (options.beforeRedirects.sensitiveHeaders) {
     options.beforeRedirects.sensitiveHeaders(options, requestDetails);
   }
-  if (options.beforeRedirects.direct) {
-    options.beforeRedirects.direct(options);
-  }
   if (options.beforeRedirects.config) {
     options.beforeRedirects.config(options, responseDetails, requestDetails);
   }
-  // follow-redirects deletes a truthy host after this hook returns, which
-  // would let the next hop read host from Object.prototype. Fold it into
-  // hostname the same way follow-redirects does, but keep an own value.
-  if (options.host && !options.hostname) {
-    options.hostname = options.host;
-  }
-  options.host = undefined;
-  setRedirectDefaults(options);
 }
 function stripMatchingHeaders(headers, sensitiveSet) {
   if (!headers) {
@@ -128862,9 +128057,6 @@ function setProxy(options, configProxy, location, isRedirect, configHttpsAgent, 
   // (which won't carry the marker) is left alone.
   if (isRedirect && options.agent && options.agent[kAxiosInstalledTunnel]) {
     options.agent = undefined;
-  }
-  if (isRedirect && options.agents && options.agents.https && options.agents.https[kAxiosInstalledTunnel]) {
-    options.agents.https = configHttpsAgent;
   }
   if (proxy) {
     // Read proxy fields without traversing the prototype chain. URL instances expose
@@ -129099,9 +128291,9 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
     if (httpVersion === undefined) httpVersion = 1;
     const rawHttpVersion = httpVersion;
     let http2Options = own('http2Options');
-    const configProxy = own('proxy');
     const httpAgent = own('httpAgent');
     const httpsAgent = own('httpsAgent');
+    const configProxy = own('proxy');
     const responseType = own('responseType');
     const responseEncoding = own('responseEncoding');
     const socketPath = own('socketPath');
@@ -129143,7 +128335,8 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
         connectPhaseTimer = null;
       }
     }
-    function createTimeoutError(configTimeout = own('timeout')) {
+    function createTimeoutError() {
+      const configTimeout = own('timeout');
       let timeoutErrorMessage = configTimeout ? 'timeout of ' + configTimeout + 'ms exceeded' : 'timeout exceeded';
       const configTimeoutErrorMessage = own('timeoutErrorMessage');
       if (configTimeoutErrorMessage) {
@@ -129224,11 +128417,6 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
       } catch (err) {
         throw AxiosError.from(err, AxiosError.ERR_BAD_REQUEST, config);
       }
-
-      // Check bytes before converting the result to text or a stream.
-      if (maxContentLength > -1 && (responseType === 'blob' ? convertedData.size : convertedData.length) > maxContentLength) {
-        return reject(new AxiosError('maxContentLength size of ' + maxContentLength + ' exceeded', AxiosError.ERR_BAD_RESPONSE, config));
-      }
       if (responseType === 'text') {
         convertedData = convertedData.toString(responseEncoding);
         if (!responseEncoding || responseEncoding === 'utf8') {
@@ -129308,6 +128496,17 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
     } else {
       maxUploadRate = maxDownloadRate = maxRate;
     }
+    if (data && (onUploadProgress || maxUploadRate)) {
+      if (!utils$1.isStream(data)) {
+        data = stream.Readable.from(data, {
+          objectMode: false
+        });
+      }
+      data = stream.pipeline([data, new AxiosTransformStream({
+        maxRate: utils$1.toFiniteNumber(maxUploadRate)
+      })], utils$1.noop);
+      onUploadProgress && data.on('progress', flushOnFinish(data, progressEventDecorator(contentLength, progressEventReducer(asyncDecorator(onUploadProgress, scheduleProgress), false, 3))));
+    }
 
     // HTTP basic authentication
     let auth = undefined;
@@ -129323,9 +128522,9 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
       auth = urlUsername + ':' + urlPassword;
     }
     auth && headers.delete('authorization');
-    let path;
+    let path$1;
     try {
-      path = buildURL(parsed.pathname + parsed.search, own('params'), own('paramsSerializer')).replace(/^\?/, '');
+      path$1 = buildURL(parsed.pathname + parsed.search, own('params'), own('paramsSerializer')).replace(/^\?/, '');
     } catch (err) {
       return reject(AxiosError.from(err, AxiosError.ERR_BAD_REQUEST, config, null, null, {
         url: own('url'),
@@ -129342,7 +128541,7 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
     // Null-prototype to block prototype pollution gadgets on properties read
     // directly by Node's http.request (e.g. insecureHTTPParser, lookup).
     const options = Object.assign(Object.create(null), {
-      path,
+      path: path$1,
       method: method,
       headers: toByteStringHeaderObject(headers),
       agents: {
@@ -129365,28 +128564,17 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
       if (typeof socketPath !== 'string') {
         return reject(new AxiosError('socketPath must be a string', AxiosError.ERR_BAD_OPTION_VALUE, config));
       }
-      let connectSocketPath = socketPath;
       const allowedSocketPaths = own('allowedSocketPaths');
       if (allowedSocketPaths != null) {
         const allowed = Array.isArray(allowedSocketPaths) ? allowedSocketPaths : [allowedSocketPaths];
-
-        // Check the path that will be connected, so the two cannot disagree.
-        connectSocketPath = getConnectSocketPath(socketPath);
-        const normalizedSocket = normalizeSocketPath(connectSocketPath);
-        const isAllowed = allowed.some(entry => typeof entry === 'string' && normalizeSocketPath(entry) === normalizedSocket);
+        const resolvedSocket = path.resolve(socketPath);
+        const isAllowed = allowed.some(entry => typeof entry === 'string' && path.resolve(entry) === resolvedSocket);
         if (!isAllowed) {
           return reject(new AxiosError(`socketPath "${socketPath}" is not permitted by allowedSocketPaths`, AxiosError.ERR_BAD_OPTION_VALUE, config));
         }
       }
-      options.socketPath = connectSocketPath;
+      options.socketPath = socketPath;
     } else {
-      // Node 14 and older copy the request options into a plain object in
-      // Agent#addRequest and read socketPath from that copy, so an inherited
-      // value would turn this into a socket request. Only set when one is
-      // inherited, so the options passed on do not change otherwise.
-      if ('socketPath' in Object.prototype) {
-        options.socketPath = undefined;
-      }
       options.hostname = parsed.hostname.startsWith('[') ? parsed.hostname.slice(1, -1) : parsed.hostname;
       options.port = parsed.port;
       proxyApplied = setProxy(options, configProxy, protocol + '//' + parsed.hostname + (parsed.port ? ':' + parsed.port : '') + options.path, false, httpsAgent, httpAgent,
@@ -129397,16 +128585,15 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
     }
     let transport;
     let isNativeTransport = false;
-    let isFollowRedirectsTransport = false;
+    // True only for the follow-redirects transport, which applies
+    // options.maxBodyLength itself. Every other transport (http2, native
+    // http/https, a user-supplied custom transport) needs the explicit
+    // byte-counting pipeline below to enforce maxBodyLength on streamed uploads.
+    let transportEnforcesMaxBodyLength = false;
     const isHttpsRequest = isHttps.test(options.protocol);
     // Don't clobber a CONNECT-tunneling agent installed by setProxy() for an
     // HTTPS target.
-    if (!isHttp2 && configProxy === false) {
-      setDirectAgent(options, httpAgent, httpsAgent);
-      options.beforeRedirects.direct = redirectOptions => {
-        setDirectAgent(redirectOptions, httpAgent, httpsAgent);
-      };
-    } else if (options.agent == null) {
+    if (options.agent == null) {
       options.agent = isHttpsRequest ? httpsAgent : httpAgent;
     }
     if (isHttp2) {
@@ -129417,13 +128604,12 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
     } else {
       const configTransport = own('transport');
       if (configTransport) {
-        // A custom transport may be follow-redirects itself.
-        setRedirectDefaults(options);
         transport = configTransport;
       } else if (maxRedirects === 0) {
         transport = isHttpsRequest ? https : http;
         isNativeTransport = true;
       } else {
+        transportEnforcesMaxBodyLength = true;
         options.sensitiveHeaders = [];
         if (maxRedirects) {
           options.maxRedirects = maxRedirects;
@@ -129470,9 +128656,7 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
             };
           }
         }
-        setRedirectDefaults(options);
         transport = isHttpsRequest ? httpsFollow : httpFollow;
-        isFollowRedirectsTransport = true;
       }
     }
 
@@ -129490,80 +128674,11 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
     // through Node's internal options copy
     options.insecureHTTPParser = Boolean(own('insecureHTTPParser'));
 
-    // Read and convert the timeout once, so the value checked here is the value applied and
-    // reported below, and fail a negative timeout (for example from a deadline that has
-    // already passed) as an elapsed timeout before connecting. Passed through, Node would
-    // throw a RangeError that follow-redirects raises outside this promise. It runs after the
-    // other config checks so their errors win, and data: URLs above never apply a timeout.
-    // parseFloat also treats fractions such as -0.5 as elapsed (parseInt yields -0, which
-    // disables the timeout on the native transport), and parseInt catches strings such as
-    // '-1e-324' that parseFloat reads as -0.
-    const rawTimeout = own('timeout');
-    let timeoutString;
-    let parsedTimeout;
-    if (rawTimeout) {
-      timeoutString = `${rawTimeout}`;
-      parsedTimeout = parseInt(timeoutString, 10);
-      if (parseFloat(timeoutString) < 0 || parsedTimeout < 0) {
-        return reject(createTimeoutError(timeoutString));
-      }
-    }
-
-    // Start the upload pipeline only once the request goes ahead, so a config rejected above
-    // never starts reading the body.
-    if (data && (onUploadProgress || maxUploadRate)) {
-      if (!utils$1.isStream(data)) {
-        data = stream.Readable.from(data, {
-          objectMode: false
-        });
-      }
-      data = stream.pipeline([data, new AxiosTransformStream({
-        maxRate: utils$1.toFiniteNumber(maxUploadRate)
-      })], utils$1.noop);
-      onUploadProgress && data.on('progress', flushOnFinish(data, progressEventDecorator(contentLength, progressEventReducer(asyncDecorator(onUploadProgress, scheduleProgress), false, 3))));
-    }
-
     // Create the request
     req = transport.request(options, function handleResponse(res) {
       clearConnectPhaseTimer();
       if (req.destroyed) return;
       const streams = [res];
-
-      // follow-redirects clears the request-level timeout once the response
-      // headers arrive, but leaves a socket timeout that destroys the socket
-      // without reporting the configured timeout (see #11533). Attach a
-      // timeout listener to the response socket so a stalled body rejects
-      // with ECONNABORTED/ETIMEDOUT instead of "stream has been aborted". For
-      // a streamed response the promise has already resolved, so the abort
-      // listener below destroys the response stream with the timeout error.
-      //
-      // This works because follow-redirects' timeout listener calls
-      // socket.destroy(), which defers the socket's 'close', and so the
-      // response's 'aborted' event, to a later tick. The timeout error
-      // therefore settles the request first, whichever listener runs first.
-      // Recheck this when upgrading follow-redirects.
-      //
-      // Once the whole body has arrived, the server is no longer stalling:
-      // a consumer that reads the body slowly (a late-read stream, or
-      // maxRate throttling) must not be timed out, so the listener ignores
-      // a timeout after res.complete is set.
-      //
-      // The listener is removed once the response finishes rather than on
-      // 'close' alone: on Node.js 12 a keep-alive response does not emit
-      // 'close' before the socket is reused, which would leave a stale
-      // listener on the pooled socket for every reuse.
-      if (isFollowRedirectsTransport && rawTimeout && res.socket) {
-        const responseSocket = res.socket;
-        const onResponseTimeout = function onResponseTimeout() {
-          if (res.complete) return;
-          abort(createTimeoutError(timeoutString));
-        };
-        responseSocket.once('timeout', onResponseTimeout);
-        const offResponseFinished = stream.finished(res, () => {
-          offResponseFinished();
-          responseSocket.removeListener('timeout', onResponseTimeout);
-        });
-      }
       const responseLength = utils$1.toFiniteNumber(res.headers['content-length']);
       if (onDownloadProgress || maxDownloadRate) {
         const transformStream = new AxiosTransformStream({
@@ -129724,12 +128839,6 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
     // kAxiosCurrentReq refs on earlier hop sockets returned to the keep-alive
     // pool, causing an idle-pool 'error' to be attributed to a closed req.
     const boundSockets = new Set();
-
-    // follow-redirects' setTimeout adds a socket 'timeout' listener that must be
-    // removed before the socket returns to the pool. Without a configured timeout,
-    // the built-in follow-redirects transport resets the socket timeout on the
-    // socket itself instead of through that setTimeout (#11440).
-    const hasTimeout = Boolean(own('timeout'));
     req.on('socket', function handleRequestSocket(socket) {
       // default interval of sending ack packet is 1 minute
       // proxy agents (e.g. agent-base) may return a generic Duplex stream
@@ -129738,35 +128847,10 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
         socket.setKeepAlive(true, 1000 * 60);
       }
 
-      // follow-redirects adds `socket.destroy` as a timeout listener and never
-      // removes it (#11440). Count listeners before req.setTimeout runs (this
-      // handler fires first) and remove one on 'free' only if the count grew.
-      // A reused socket's 'socket' event fires on a later tick, so cleanup
-      // never touches a listener belonging to the next request.
-      if (!isNativeTransport && !isHttp2) {
-        const destroyListenersBefore = socket.listeners('timeout').filter(fn => fn === socket.destroy).length;
-        if (socket[kAxiosDestroyCleanup]) {
-          socket.removeListener('free', socket[kAxiosDestroyCleanup]);
-        }
-        socket[kAxiosDestroyCleanup] = function cleanupDestroyListener() {
-          const destroyListenersNow = this.listeners('timeout').filter(fn => fn === this.destroy).length;
-          if (destroyListenersNow > destroyListenersBefore) {
-            this.removeListener('timeout', this.destroy);
-          }
-          delete this[kAxiosDestroyCleanup];
-        };
-        socket.once('free', socket[kAxiosDestroyCleanup]);
-      }
-      if (isFollowRedirectsTransport && !hasTimeout && typeof socket.setTimeout === 'function') {
-        // Reset the socket timeout for a possible `keep-alive` request.
-        socket.setTimeout(0);
-      }
-
       // Install one shared 'error' listener per socket. The symbol follows the
       // currently-active request as pooled sockets are reassigned (issue #10780).
       if (!socket[kAxiosSocketListener]) {
         socket.on('error', handleSocketError);
-        socket.on('free', releaseSocketOwner);
         socket[kAxiosSocketListener] = true;
       }
       socket[kAxiosCurrentReq] = req;
@@ -129783,18 +128867,16 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
     });
 
     // Handle request timeout
-    if (rawTimeout) {
-      // An int timeout, converted once above, avoids problems if the `req` interface doesn't
-      // handle other types. Node also rejects non-finite values, such as the Infinity that
-      // parseInt returns for a very long digit string, so treat those as unparsable too.
-      const timeout = parsedTimeout;
-      if (!Number.isFinite(timeout)) {
+    if (own('timeout')) {
+      // This is forcing a int timeout to avoid problems if the `req` interface doesn't handle other types.
+      const timeout = parseInt(own('timeout'), 10);
+      if (Number.isNaN(timeout)) {
         abort(new AxiosError('error trying to parse `config.timeout` to int', AxiosError.ERR_BAD_OPTION_VALUE, config, req));
         return;
       }
       const handleTimeout = function handleTimeout() {
         if (isDone) return;
-        abort(createTimeoutError(timeoutString));
+        abort(createTimeoutError());
       };
       if (isNativeTransport && timeout > 0) {
         // Native ClientRequest#setTimeout starts from the socket lifecycle and
@@ -129809,9 +128891,8 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
       // And then these socket which be hang up will devouring CPU little by little.
       // ClientRequest.setTimeout will be fired on the specify milliseconds, and can make sure that abort() will be fired after connect.
       req.setTimeout(timeout, handleTimeout);
-    } else if (!isFollowRedirectsTransport) {
+    } else {
       // explicitly reset the socket timeout value for a possible `keep-alive` request
-      // (the follow-redirects transport does this in handleRequestSocket instead)
       req.setTimeout(0);
     }
 
@@ -129832,10 +128913,12 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
         }
       });
 
-      // Transform decodes string chunks to Buffers before counting, so every
-      // transport receives at most maxBodyLength encoded bytes.
+      // Enforce maxBodyLength for streamed uploads on every transport that
+      // does not apply options.maxBodyLength itself (native http/https, http2,
+      // and user-supplied custom transports). The follow-redirects transport
+      // enforces it on the redirected HTTP/1 path.
       let uploadStream = data;
-      if (maxBodyLength > -1) {
+      if (maxBodyLength > -1 && !transportEnforcesMaxBodyLength) {
         const limit = maxBodyLength;
         let bytesSent = 0;
         uploadStream = stream.pipeline([data, new stream.Transform({
@@ -129859,13 +128942,11 @@ var httpAdapter = isHttpAdapterSupported && function httpAdapter(config) {
   });
 };
 
-const decodeCookieValue = value => {
-  try {
-    return decodeURIComponent(value);
-  } catch (e) {
-    return value;
-  }
-};
+var isURLSameOrigin = platform.hasStandardBrowserEnv ? ((origin, isMSIE) => url => {
+  url = new URL(url, platform.origin);
+  return origin.protocol === url.protocol && origin.host === url.host && (isMSIE || origin.port === url.port);
+})(new URL(platform.origin), platform.navigator && /(msie|trident)/i.test(platform.navigator.userAgent)) : () => true;
+
 var cookies = platform.hasStandardBrowserEnv ?
 // Standard browser envs support document.cookie
 {
@@ -129891,35 +128972,24 @@ var cookies = platform.hasStandardBrowserEnv ?
   },
   read(name) {
     if (typeof document === 'undefined') return null;
-    const cookieString = document.cookie;
-    if (!cookieString) return null;
     // Match name=value by splitting on the semicolon separator instead of building a
     // RegExp from `name` — interpolating an unescaped string into a RegExp would let
     // metacharacters (e.g. `.+?` in an attacker-influenced cookie name) cause ReDoS or
     // match the wrong cookie. Browsers may serialize cookie pairs as either ";" or
     // "; ", so ignore optional whitespace before each cookie name.
-    const cookies = cookieString.split(';');
+    const cookies = document.cookie.split(';');
     for (let i = 0; i < cookies.length; i++) {
       const cookie = cookies[i].replace(/^\s+/, '');
       const eq = cookie.indexOf('=');
       if (eq !== -1 && cookie.slice(0, eq) === name) {
-        return decodeCookieValue(cookie.slice(eq + 1));
+        try {
+          return decodeURIComponent(cookie.slice(eq + 1));
+        } catch (e) {
+          return cookie.slice(eq + 1);
+        }
       }
     }
     return null;
-  },
-  async readAsync(name) {
-    try {
-      const store = typeof window !== 'undefined' && window.cookieStore;
-      if (store && utils$1.isFunction(store.get)) {
-        const cookie = await store.get(name);
-        // Both APIs expose stored bytes; preserve Axios's existing URI decoding.
-        return cookie ? decodeCookieValue(cookie.value) : null;
-      }
-    } catch (e) {
-      // Restricted or unavailable storage retains the synchronous fallback.
-    }
-    return this.read(name);
   },
   remove(name) {
     this.write(name, '', Date.now() - 86400000, '/');
@@ -129931,260 +129001,17 @@ var cookies = platform.hasStandardBrowserEnv ?
   read() {
     return null;
   },
-  async readAsync() {
-    return null;
-  },
   remove() {}
 };
 
-var isURLSameOrigin = platform.hasStandardBrowserEnv ? (origin => url => {
-  url = new URL(url, document.baseURI || platform.origin);
-  return origin.protocol === url.protocol && origin.host === url.host && origin.port === url.port;
-})(new URL(platform.origin)) : () => true;
-
-function assertParamsAcyclic(params) {
-  const pending = [{
-    value: params
-  }];
-  const active = new WeakSet();
-  const visited = new WeakSet();
-  while (pending.length) {
-    const {
-      value,
-      done
-    } = pending.pop();
-    if (!utils$1.isPlainObject(value) && !utils$1.isArray(value)) continue;
-    if (done) {
-      active.delete(value);
-      continue;
-    }
-    if (active.has(value)) {
-      throw new AxiosError('Circular reference detected in params', AxiosError.ERR_BAD_OPTION_VALUE);
-    }
-    if (visited.has(value)) continue;
-    visited.add(value);
-    active.add(value);
-    pending.push({
-      value,
-      done: true
-    });
-    const keys = Object.keys(value);
-    if (Object.getOwnPropertySymbols && Object.getOwnPropertyDescriptor) {
-      Object.getOwnPropertySymbols(value).forEach(key => {
-        const descriptor = Object.getOwnPropertyDescriptor(value, key);
-        if (descriptor && descriptor.enumerable) keys.push(key);
-      });
-    }
-    // Shallow array elements retain fields filtered during plain-object merges.
-    // Inspect reserved data properties without evaluating their accessors.
-    keys.forEach(key => {
-      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
-        const descriptor = Object.getOwnPropertyDescriptor(value, key);
-        if (descriptor && utils$1.hasOwnProp(descriptor, 'value')) {
-          pending.push({
-            value: descriptor.value
-          });
-        }
-      } else {
-        pending.push({
-          value: value[key]
-        });
-      }
-    });
-  }
-}
-
-const {
-  propertyIsEnumerable
-} = Object.prototype;
 const headersToObject = thing => thing instanceof AxiosHeaders ? {
   ...thing
 } : thing;
 const ownEnumerableKeys = thing => {
   if (Object.getOwnPropertySymbols && Object.getOwnPropertyDescriptor) {
-    return Object.keys(thing).concat(Object.getOwnPropertySymbols(thing).filter(symbol => {
-      const descriptor = Object.getOwnPropertyDescriptor(thing, symbol);
-      return descriptor && descriptor.enumerable;
-    }));
+    return Object.keys(thing).concat(Object.getOwnPropertySymbols(thing).filter(symbol => Object.getOwnPropertyDescriptor(thing, symbol).enumerable));
   }
   return Object.keys(thing);
-};
-
-// The keys of ownEnumerableKeys({ ...a, ...b }) without copying `a` (the
-// instance defaults, on the request path) into a throwaway object first.
-// Only descriptors are inspected here, so collecting keys never runs config
-// getters, and getters on the skipped reserved keys never run at all. Keys
-// found only in `b`, including index-like keys, come after every key of `a`,
-// including its symbols. `a` is asked about each key of `b` again, so a Proxy
-// that reports inconsistent enumerability can have a key skipped or repeated.
-const ownEnumerableKeysOfBoth = (a, b) => {
-  const keys = ownEnumerableKeys(a);
-  const keysOfB = ownEnumerableKeys(b);
-  if (keys.length === 0) return keysOfB;
-  for (let i = 0, len = keysOfB.length; i < len; i++) {
-    if (!propertyIsEnumerable.call(a, keysOfB[i])) keys.push(keysOfB[i]);
-  }
-  return keys;
-};
-
-// Copy params without recursive merges so the serializer remains responsible
-// for its depth policy. Only visit defaults that contribute to the result.
-function mergeParams(a, b) {
-  const pending = [];
-  const copies = new WeakMap();
-  const empty = {};
-  function copy(target, source) {
-    if (!utils$1.isPlainObject(source)) {
-      return utils$1.isArray(source) ? source.slice() : source;
-    }
-    const base = utils$1.isPlainObject(target) ? target : empty;
-    let bases = copies.get(source);
-    if (!bases) {
-      bases = new WeakMap();
-      copies.set(source, bases);
-    }
-    if (bases.has(base)) return bases.get(base);
-    const result = {};
-    bases.set(base, result);
-    pending.push({
-      base,
-      source,
-      result
-    });
-    return result;
-  }
-  const result = utils$1.isUndefined(b) ? copy(undefined, a) : copy(a, b);
-  while (pending.length) {
-    const {
-      base,
-      source,
-      result: target
-    } = pending.pop();
-    const baseKeys = new Set(ownEnumerableKeys(base));
-    const sourceKeys = new Set(ownEnumerableKeys(source));
-    const keys = new Set([...baseKeys, ...sourceKeys]);
-    keys.forEach(key => {
-      if (key === '__proto__' || key === 'constructor' || key === 'prototype') return;
-      const hasSource = sourceKeys.has(key);
-      const value = hasSource ? source[key] : undefined;
-      const previous = (!hasSource || utils$1.isPlainObject(value)) && baseKeys.has(key) ? base[key] : undefined;
-      target[key] = hasSource ? copy(previous, value) : copy(undefined, previous);
-    });
-  }
-  assertParamsAcyclic(result);
-  return result;
-}
-function getMergedValue(target, source, prop, caseless) {
-  if (utils$1.isPlainObject(target) && utils$1.isPlainObject(source)) {
-    return utils$1.merge.call({
-      caseless
-    }, target, source);
-  } else if (utils$1.isPlainObject(source)) {
-    return utils$1.merge({}, source);
-  } else if (utils$1.isArray(source)) {
-    return source.slice();
-  }
-  return source;
-}
-function mergeDeepProperties(a, b, prop, caseless) {
-  if (!utils$1.isUndefined(b)) {
-    return getMergedValue(a, b, prop, caseless);
-  } else if (!utils$1.isUndefined(a)) {
-    return getMergedValue(undefined, a, prop, caseless);
-  }
-}
-
-// eslint-disable-next-line consistent-return
-function valueFromConfig2(a, b) {
-  if (!utils$1.isUndefined(b)) {
-    return getMergedValue(undefined, b);
-  }
-}
-
-// eslint-disable-next-line consistent-return
-function defaultToConfig2(a, b) {
-  if (!utils$1.isUndefined(b)) {
-    return getMergedValue(undefined, b);
-  } else if (!utils$1.isUndefined(a)) {
-    return getMergedValue(undefined, a);
-  }
-}
-function getMergedTransitionalOption(config1, config2, prop) {
-  const transitional2 = utils$1.hasOwnProp(config2, 'transitional') ? config2.transitional : undefined;
-  if (!utils$1.isUndefined(transitional2)) {
-    if (utils$1.isPlainObject(transitional2)) {
-      if (utils$1.hasOwnProp(transitional2, prop)) {
-        return transitional2[prop];
-      }
-    } else {
-      return undefined;
-    }
-  }
-  const transitional1 = utils$1.hasOwnProp(config1, 'transitional') ? config1.transitional : undefined;
-  if (utils$1.isPlainObject(transitional1) && utils$1.hasOwnProp(transitional1, prop)) {
-    return transitional1[prop];
-  }
-  return undefined;
-}
-
-// eslint-disable-next-line consistent-return
-function mergeDirectKeys(a, b, prop, config1, config2) {
-  if (utils$1.hasOwnProp(config2, prop)) {
-    return getMergedValue(a, b);
-  } else if (utils$1.hasOwnProp(config1, prop)) {
-    return getMergedValue(undefined, a);
-  }
-}
-function mergeHeaders(a, b, prop) {
-  return mergeDeepProperties(headersToObject(a), headersToObject(b), prop, true);
-}
-
-// Null-proto, frozen descriptor so a polluted Object.prototype.get cannot turn
-// this data descriptor into an accessor descriptor on the way in.
-// defineProperty only reads it, so one shared instance serves every call.
-const hasOwnPropertyDescriptor = Object.freeze({
-  __proto__: null,
-  value: Object.prototype.hasOwnProperty,
-  enumerable: false,
-  writable: true,
-  configurable: true
-});
-
-// The strategy table and the strategies above are stateless, so they are
-// built once at module load instead of on every call: mergeConfig runs at
-// most twice per request (once from a method alias, once from `_request`).
-const mergeMap = {
-  url: valueFromConfig2,
-  method: valueFromConfig2,
-  data: valueFromConfig2,
-  baseURL: defaultToConfig2,
-  transformRequest: defaultToConfig2,
-  transformResponse: defaultToConfig2,
-  params: mergeParams,
-  paramsSerializer: defaultToConfig2,
-  timeout: defaultToConfig2,
-  timeoutErrorMessage: defaultToConfig2,
-  withCredentials: defaultToConfig2,
-  withXSRFToken: defaultToConfig2,
-  adapter: defaultToConfig2,
-  responseType: defaultToConfig2,
-  xsrfCookieName: defaultToConfig2,
-  xsrfHeaderName: defaultToConfig2,
-  onUploadProgress: defaultToConfig2,
-  onDownloadProgress: defaultToConfig2,
-  decompress: defaultToConfig2,
-  maxContentLength: defaultToConfig2,
-  maxBodyLength: defaultToConfig2,
-  beforeRedirect: defaultToConfig2,
-  transport: defaultToConfig2,
-  httpAgent: defaultToConfig2,
-  httpsAgent: defaultToConfig2,
-  cancelToken: defaultToConfig2,
-  socketPath: defaultToConfig2,
-  allowedSocketPaths: defaultToConfig2,
-  responseEncoding: defaultToConfig2,
-  validateStatus: mergeDirectKeys,
-  headers: mergeHeaders
 };
 
 /**
@@ -130197,27 +129024,6 @@ const mergeMap = {
  * @returns {Object} New object resulting from merging config2 to config1
  */
 function mergeConfig(config1, config2) {
-  return mergeConfigs(config1, config2, false);
-}
-
-/**
- * Merges two configs like mergeConfig and sets `url` on the result, for the
- * url-first `axios(url, config)` shorthand. Neither config's `url` is read,
- * so a getter or Proxy trap for it never runs, and the caller's config is
- * never written to.
- *
- * @param {Object} config1
- * @param {Object} config2
- * @param {string} url
- *
- * @returns {Object} New object resulting from merging config2 to config1
- */
-function mergeConfigWithUrl(config1, config2, url) {
-  const config = mergeConfigs(config1, config2, true);
-  config.url = url;
-  return config;
-}
-function mergeConfigs(config1, config2, skipUrl) {
   // eslint-disable-next-line no-param-reassign
   config1 = config1 || {};
   config2 = config2 || {};
@@ -130227,19 +129033,120 @@ function mergeConfigs(config1, config2, skipUrl) {
   // `hasOwnProperty` is restored as a non-enumerable own slot to preserve
   // ergonomics for user code that relies on it.
   const config = Object.create(null);
-  Object.defineProperty(config, 'hasOwnProperty', hasOwnPropertyDescriptor);
-  const keys = ownEnumerableKeysOfBoth(config1, config2);
-  for (let i = 0, len = keys.length; i < len; i++) {
-    const prop = keys[i];
-    if (prop === '__proto__' || prop === 'constructor' || prop === 'prototype') continue;
-    if (skipUrl && prop === 'url') continue;
+  Object.defineProperty(config, 'hasOwnProperty', {
+    // Null-proto descriptor so a polluted Object.prototype.get cannot turn
+    // this data descriptor into an accessor descriptor on the way in.
+    __proto__: null,
+    value: Object.prototype.hasOwnProperty,
+    enumerable: false,
+    writable: true,
+    configurable: true
+  });
+  function getMergedValue(target, source, prop, caseless) {
+    if (utils$1.isPlainObject(target) && utils$1.isPlainObject(source)) {
+      return utils$1.merge.call({
+        caseless
+      }, target, source);
+    } else if (utils$1.isPlainObject(source)) {
+      return utils$1.merge({}, source);
+    } else if (utils$1.isArray(source)) {
+      return source.slice();
+    }
+    return source;
+  }
+  function mergeDeepProperties(a, b, prop, caseless) {
+    if (!utils$1.isUndefined(b)) {
+      return getMergedValue(a, b, prop, caseless);
+    } else if (!utils$1.isUndefined(a)) {
+      return getMergedValue(undefined, a, prop, caseless);
+    }
+  }
+
+  // eslint-disable-next-line consistent-return
+  function valueFromConfig2(a, b) {
+    if (!utils$1.isUndefined(b)) {
+      return getMergedValue(undefined, b);
+    }
+  }
+
+  // eslint-disable-next-line consistent-return
+  function defaultToConfig2(a, b) {
+    if (!utils$1.isUndefined(b)) {
+      return getMergedValue(undefined, b);
+    } else if (!utils$1.isUndefined(a)) {
+      return getMergedValue(undefined, a);
+    }
+  }
+  function getMergedTransitionalOption(prop) {
+    const transitional2 = utils$1.hasOwnProp(config2, 'transitional') ? config2.transitional : undefined;
+    if (!utils$1.isUndefined(transitional2)) {
+      if (utils$1.isPlainObject(transitional2)) {
+        if (utils$1.hasOwnProp(transitional2, prop)) {
+          return transitional2[prop];
+        }
+      } else {
+        return undefined;
+      }
+    }
+    const transitional1 = utils$1.hasOwnProp(config1, 'transitional') ? config1.transitional : undefined;
+    if (utils$1.isPlainObject(transitional1) && utils$1.hasOwnProp(transitional1, prop)) {
+      return transitional1[prop];
+    }
+    return undefined;
+  }
+
+  // eslint-disable-next-line consistent-return
+  function mergeDirectKeys(a, b, prop) {
+    if (utils$1.hasOwnProp(config2, prop)) {
+      return getMergedValue(a, b);
+    } else if (utils$1.hasOwnProp(config1, prop)) {
+      return getMergedValue(undefined, a);
+    }
+  }
+  const mergeMap = {
+    url: valueFromConfig2,
+    method: valueFromConfig2,
+    data: valueFromConfig2,
+    baseURL: defaultToConfig2,
+    transformRequest: defaultToConfig2,
+    transformResponse: defaultToConfig2,
+    paramsSerializer: defaultToConfig2,
+    timeout: defaultToConfig2,
+    timeoutErrorMessage: defaultToConfig2,
+    withCredentials: defaultToConfig2,
+    withXSRFToken: defaultToConfig2,
+    adapter: defaultToConfig2,
+    responseType: defaultToConfig2,
+    xsrfCookieName: defaultToConfig2,
+    xsrfHeaderName: defaultToConfig2,
+    onUploadProgress: defaultToConfig2,
+    onDownloadProgress: defaultToConfig2,
+    decompress: defaultToConfig2,
+    maxContentLength: defaultToConfig2,
+    maxBodyLength: defaultToConfig2,
+    beforeRedirect: defaultToConfig2,
+    transport: defaultToConfig2,
+    httpAgent: defaultToConfig2,
+    httpsAgent: defaultToConfig2,
+    cancelToken: defaultToConfig2,
+    socketPath: defaultToConfig2,
+    allowedSocketPaths: defaultToConfig2,
+    responseEncoding: defaultToConfig2,
+    validateStatus: mergeDirectKeys,
+    headers: (a, b, prop) => mergeDeepProperties(headersToObject(a), headersToObject(b), prop, true)
+  };
+  utils$1.forEach(ownEnumerableKeys({
+    ...config1,
+    ...config2
+  }), function computeConfigValue(prop) {
+    if (prop === '__proto__' || prop === 'constructor' || prop === 'prototype') return;
     const merge = utils$1.hasOwnProp(mergeMap, prop) ? mergeMap[prop] : mergeDeepProperties;
     const a = utils$1.hasOwnProp(config1, prop) ? config1[prop] : undefined;
     const b = utils$1.hasOwnProp(config2, prop) ? config2[prop] : undefined;
-    const configValue = merge === mergeDirectKeys ? merge(a, b, prop, config1, config2) : merge(a, b, prop);
+    const configValue = merge(a, b, prop);
     utils$1.isUndefined(configValue) && merge !== mergeDirectKeys || (config[prop] = configValue);
-  }
-  if (utils$1.hasOwnProp(config2, 'validateStatus') && utils$1.isUndefined(config2.validateStatus) && getMergedTransitionalOption(config1, config2, 'validateStatusUndefinedResolves') === false) {
+  });
+  if (utils$1.hasOwnProp(config2, 'validateStatus') && utils$1.isUndefined(config2.validateStatus) && getMergedTransitionalOption('validateStatusUndefinedResolves') === false) {
     if (utils$1.hasOwnProp(config1, 'validateStatus')) {
       config.validateStatus = getMergedValue(undefined, config1.validateStatus);
     } else {
@@ -130258,8 +129165,7 @@ function mergeConfigs(config1, config2, skipUrl) {
  * @returns {string} UTF-8 bytes as a Latin-1 string
  */
 const encodeUTF8$1 = str => encodeURIComponent(str).replace(/%([0-9A-F]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
-const readCookie = name => cookies.read(name);
-function resolveConfig(config, readXsrfCookie = readCookie) {
+function resolveConfig(config) {
   const newConfig = mergeConfig({}, config);
 
   // Read only own properties to prevent prototype pollution gadgets
@@ -130281,12 +129187,8 @@ function resolveConfig(config, readXsrfCookie = readCookie) {
   if (auth) {
     const username = utils$1.getSafeProp(auth, 'username') || '';
     const password = utils$1.getSafeProp(auth, 'password') || '';
-    const transitional = own('transitional');
-    const encodeUsername = transitional && utils$1.hasOwnProp(transitional, 'encodeBasicAuthUsername') && transitional.encodeBasicAuthUsername === true;
     try {
-      headers.set('Authorization',
-      // Preserve legacy username bytes unless the caller opts in to UTF-8.
-      'Basic ' + btoa((encodeUsername ? encodeUTF8$1(username) : username) + ':' + (password ? encodeUTF8$1(password) : '')));
+      headers.set('Authorization', 'Basic ' + btoa(username + ':' + (password ? encodeUTF8$1(password) : '')));
     } catch (e) {
       throw AxiosError.from(e, AxiosError.ERR_BAD_OPTION_VALUE, config);
     }
@@ -130315,7 +129217,7 @@ function resolveConfig(config, readXsrfCookie = readCookie) {
     // the XSRF token cross-origin.
     const shouldSendXSRF = withXSRFToken === true || withXSRFToken == null && isURLSameOrigin(newConfig.url);
     if (shouldSendXSRF) {
-      const xsrfValue = xsrfHeaderName && xsrfCookieName && readXsrfCookie(xsrfCookieName);
+      const xsrfValue = xsrfHeaderName && xsrfCookieName && cookies.read(xsrfCookieName);
       if (xsrfValue) {
         headers.set(xsrfHeaderName, xsrfValue);
       }
@@ -130327,18 +129229,7 @@ function resolveConfig(config, readXsrfCookie = readCookie) {
 const isXHRAdapterSupported = typeof XMLHttpRequest !== 'undefined';
 var xhrAdapter = isXHRAdapterSupported && function (config) {
   return new Promise(function dispatchXhrRequest(resolve, reject) {
-    let useAsyncXsrf;
-    try {
-      const store = platform.hasStandardBrowserEnv && typeof window !== 'undefined' && window.cookieStore;
-      useAsyncXsrf = store && utils$1.isFunction(store.get);
-    } catch (e) {
-      // A restricted Cookie Store getter must retain the synchronous fallback.
-    }
-    let xsrfCookieName;
-    const _config = resolveConfig(config, useAsyncXsrf ? name => {
-      xsrfCookieName = name;
-      return null;
-    } : undefined);
+    const _config = resolveConfig(config);
     let requestData = _config.data;
     const requestHeaders = AxiosHeaders.from(_config.headers).normalize();
     let {
@@ -130347,37 +129238,12 @@ var xhrAdapter = isXHRAdapterSupported && function (config) {
       onDownloadProgress
     } = _config;
     let onCanceled;
-    let timeoutId;
     let uploadThrottled, downloadThrottled;
     let flushUpload, flushDownload, flushDownloadWithEvent;
     function done() {
-      clearTimeout(timeoutId);
-      // A final progress callback must not prevent the remaining cleanup.
-      // Report errors asynchronously, as onloadend and the throttle timer do.
-      try {
-        flushUpload && flushUpload(); // flush events
-      } catch (err) {
-        setTimeout(() => {
-          throw err;
-        });
-      }
-      try {
-        flushDownload && flushDownload(); // flush events
-      } catch (err) {
-        setTimeout(() => {
-          throw err;
-        });
-      }
+      flushUpload && flushUpload(); // flush events
+      flushDownload && flushDownload(); // flush events
 
-      // A flush can synchronously cancel the request and reenter done().
-      // In that case the inner call has already detached these listeners.
-      if (request) {
-        downloadThrottled && request.removeEventListener('progress', downloadThrottled);
-        if (request.upload) {
-          uploadThrottled && request.upload.removeEventListener('progress', uploadThrottled);
-          flushUpload && request.upload.removeEventListener('loadend', flushUpload);
-        }
-      }
       _config.cancelToken && _config.cancelToken.unsubscribe(onCanceled);
       _config.signal && _config.signal.removeEventListener('abort', onCanceled);
     }
@@ -130503,7 +129369,6 @@ var xhrAdapter = isXHRAdapterSupported && function (config) {
 
     // Handle timeout
     request.ontimeout = function handleTimeout() {
-      if (!request) return;
       let timeoutErrorMessage = _config.timeout ? 'timeout of ' + _config.timeout + 'ms exceeded' : 'timeout exceeded';
       const transitional = _config.transitional || transitionalDefaults;
       if (_config.timeoutErrorMessage) {
@@ -130518,6 +129383,13 @@ var xhrAdapter = isXHRAdapterSupported && function (config) {
 
     // Remove Content-Type if data is undefined
     requestData === undefined && requestHeaders.setContentType(null);
+
+    // Add headers to the request
+    if ('setRequestHeader' in request) {
+      utils$1.forEach(toByteStringHeaderObject(requestHeaders), function setRequestHeader(val, key) {
+        request.setRequestHeader(key, val);
+      });
+    }
 
     // Add withCredentials to request if needed
     if (!utils$1.isUndefined(_config.withCredentials)) {
@@ -130549,79 +129421,24 @@ var xhrAdapter = isXHRAdapterSupported && function (config) {
           return;
         }
         reject(!cancel || cancel.type ? new CanceledError(null, config, request) : cancel);
-        const xhr = request;
+        request.abort();
         done();
         request = null;
-        xhr.abort();
       };
       _config.cancelToken && _config.cancelToken.subscribe(onCanceled);
-      if (!request) return;
       if (_config.signal) {
         _config.signal.aborted ? onCanceled() : _config.signal.addEventListener('abort', onCanceled);
       }
     }
-    if (!request) return;
     const protocol = parseProtocol(_config.url);
     if (protocol && !platform.protocols.includes(protocol)) {
       reject(new AxiosError('Unsupported protocol ' + protocol + ':', AxiosError.ERR_BAD_REQUEST, config));
       done();
       return;
     }
-    const sendRequest = () => {
-      if (!request) return;
-      // Apply headers after an asynchronous XSRF read so existing headers are
-      // replaced through AxiosHeaders rather than appended by the native XHR.
-      if ('setRequestHeader' in request) {
-        utils$1.forEach(toByteStringHeaderObject(requestHeaders), function setRequestHeader(val, key) {
-          request.setRequestHeader(key, val);
-        });
-      }
-      request.send(requestData || null);
-    };
-    if (xsrfCookieName) {
-      // Native XHR timeout starts at send(). Cover cookie preparation and the
-      // subsequent request with the same budget and existing timeout handler.
-      const now = typeof performance !== 'undefined' && utils$1.isFunction(performance.now) ? () => performance.now() : Date.now;
-      const deadline = request.timeout > 0 ? now() + Number(request.timeout) : undefined;
-      const abortOnTimeout = () => {
-        if (!request) return;
-        const xhr = request;
-        xhr.ontimeout();
-        xhr.abort();
-      };
-      if (deadline !== undefined) {
-        const scheduleTimeout = () => {
-          const remaining = deadline - now();
-          if (remaining > 0) {
-            // Browser timers overflow above the signed 32-bit delay limit.
-            timeoutId = setTimeout(scheduleTimeout, Math.min(remaining, 0x7fffffff));
-          } else {
-            abortOnTimeout();
-          }
-        };
-        scheduleTimeout();
-      }
-      cookies.readAsync(xsrfCookieName).then(value => {
-        if (!request) return;
-        // Promise callbacks may run before an overdue timer after a busy task.
-        if (deadline !== undefined && now() >= deadline) {
-          abortOnTimeout();
-          return;
-        }
-        if (value) {
-          const headerName = utils$1.hasOwnProp(_config, 'xsrfHeaderName') && _config.xsrfHeaderName;
-          requestHeaders.set(headerName, value);
-        }
-        sendRequest();
-      }).catch(error => {
-        if (!request) return;
-        reject(AxiosError.from(error, null, config, request));
-        done();
-        request = null;
-      });
-    } else {
-      sendRequest();
-    }
+
+    // Send the request
+    request.send(requestData || null);
   });
 };
 
@@ -130651,8 +129468,7 @@ const composeSignals = (signals, timeout) => {
     timer && clearTimeout(timer);
     timer = null;
     signals.forEach(signal => {
-      const unsubscribeSignal = utils$1.getSafeProp(signal, 'unsubscribe');
-      utils$1.isFunction(unsubscribeSignal) ? unsubscribeSignal.call(signal, onabort) : signal.removeEventListener('abort', onabort);
+      signal.unsubscribe ? signal.unsubscribe(onabort) : signal.removeEventListener('abort', onabort);
     });
     signals = null;
   };
@@ -130744,11 +129560,6 @@ const trackStream = (stream, chunkSize, onProgress, onFinish) => {
         }
         controller.enqueue(new Uint8Array(value));
       } catch (err) {
-        // A progress callback can fail while the source iterator is suspended at
-        // a yield. Close it without delaying or replacing the original error.
-        // This return() call has no cancellation reason, so the source's cancel()
-        // receives undefined, as it does from the cancel() hook below.
-        iterator.return().catch(() => {});
         _onFinish(err);
         throw err;
       }
@@ -130761,121 +129572,6 @@ const trackStream = (stream, chunkSize, onProgress, onFinish) => {
     highWaterMark: 2
   });
 };
-
-const CRLF = '\r\n';
-const normalizeLines = value => String(value).replace(/\r\n|\r|\n/g, CRLF);
-const escapeName = value => String(value).replace(/[\r\n"]/g, char => char === '\r' ? '%0D' : char === '\n' ? '%0A' : '%22');
-
-// Count UTF-8 bytes without allocating an encoded copy of a field. FormData
-// string values normalize line endings; Blob/File contents remain unchanged.
-const stringBytes = (value, normalize) => {
-  let length = 0;
-  for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i);
-    if (normalize && (code === 13 || code === 10)) {
-      if (code === 13 && value.charCodeAt(i + 1) === 10) i++;
-      length += 2;
-    } else if (code < 0x80) {
-      length++;
-    } else if (code < 0x800) {
-      length += 2;
-    } else if (code >= 0xd800 && code <= 0xdbff && value.charCodeAt(i + 1) >= 0xdc00 && value.charCodeAt(i + 1) <= 0xdfff) {
-      length += 4;
-      i++;
-    } else {
-      length += 3;
-    }
-  }
-  return length;
-};
-
-// Describe serialization failures independently of any request library.
-class FormDataError extends TypeError {
-  constructor(message, reason) {
-    super(message);
-    this.name = 'FormDataError';
-    this.reason = reason;
-  }
-}
-
-// The caller supplies the boundary, Blob implementation, and limit error.
-function formDataToBlob(form, Blob, limit, limitError, boundary) {
-  if (!utils$1.isFunction(Blob)) {
-    throw new FormDataError('Blob is not supported', 'blob');
-  }
-  if (!utils$1.isString(boundary) || !/^[A-Za-z0-9'()+_,./:=? -]{1,70}$/.test(boundary) || / $/.test(boundary)) {
-    throw new FormDataError('Invalid multipart boundary', 'boundary');
-  }
-  const footer = '--' + boundary + '--' + CRLF;
-  let length = footer.length;
-  const parts = [];
-  const checkLength = extra => {
-    if (length + extra > limit) throw limitError();
-  };
-  checkLength(0);
-  for (const [name, value] of form) {
-    const isString = utils$1.isString(value);
-    const valueLength = isString ? stringBytes(value, true) : value.size;
-    if (!Number.isFinite(valueLength) || valueLength < 0) {
-      throw new FormDataError('Unsupported FormData part size', 'part');
-    }
-    // Reject large values and names before building normalized header strings.
-    checkLength(valueLength + stringBytes(name, true) + (!isString && value.name ? stringBytes(value.name, false) : 0) + (!isString && value.type ? stringBytes(value.type, false) : 0));
-    let header = '--' + boundary + CRLF + 'Content-Disposition: form-data; name="' + escapeName(normalizeLines(name)) + '"';
-    if (!isString) {
-      header += '; filename="' + escapeName(utils$1.isString(value.name) ? value.name : 'blob') + '"' + CRLF + 'Content-Type: ' + String(value.type || 'application/octet-stream').replace(/[\r\n]/g, '');
-    }
-    header += CRLF + CRLF;
-    const partLength = stringBytes(header, false) + valueLength + CRLF.length;
-    checkLength(partLength);
-    length += partLength;
-    parts.push({
-      header,
-      value,
-      isString
-    });
-  }
-
-  // Native Blob composition retains existing Blob/File data. No file is read
-  // and no complete multipart ArrayBuffer is created to determine its length.
-  const blobParts = [];
-  for (const part of parts) {
-    blobParts.push(part.header, part.isString ? normalizeLines(part.value) : part.value, CRLF);
-  }
-  blobParts.push(footer);
-  return new Blob(blobParts, {
-    type: 'multipart/form-data; boundary=' + boundary
-  });
-}
-
-function createMultipartBody(form, Blob, limit, limitError, boundary) {
-  // Report missing Blob support before trying to select a random source.
-  if (!utils$1.isFunction(Blob)) {
-    throw new AxiosError('Blob is not supported', AxiosError.ERR_NOT_SUPPORT);
-  }
-  if (boundary === undefined) {
-    if (utils$1.isFunction(platform.generateString)) {
-      boundary = 'axios-' + platform.generateString(36, '0123456789abcdef');
-    } else {
-      const crypto = utils$1.global.crypto;
-      if (!crypto || !utils$1.isFunction(crypto.getRandomValues)) {
-        throw new AxiosError('Random byte generation is not supported', AxiosError.ERR_NOT_SUPPORT);
-      }
-      const random = new Uint8Array(18);
-      crypto.getRandomValues(random);
-      boundary = 'axios-' + Array.from(random, value => ('0' + value.toString(16)).slice(-2)).join('');
-    }
-  }
-  try {
-    return formDataToBlob(form, Blob, limit, limitError, boundary);
-  } catch (error) {
-    if (error instanceof FormDataError) {
-      const code = error.reason === 'boundary' ? AxiosError.ERR_BAD_OPTION_VALUE : AxiosError.ERR_BAD_REQUEST;
-      throw new AxiosError(error.message, code);
-    }
-    throw error;
-  }
-}
 
 const DEFAULT_CHUNK_SIZE = 64 * 1024;
 const DEFAULT_REQUEST_OPTIONS = {
@@ -130924,60 +129620,6 @@ const test = (fn, ...args) => {
     return false;
   }
 };
-
-/**
- * Read the boundary parameter of a multipart/form-data Content-Type.
- *
- * @param {*} contentType The Content-Type header value
- *
- * @returns {string|undefined} The boundary, or undefined when the value is not
- * multipart/form-data or has no non-empty boundary parameter
- */
-const getMultipartBoundary = contentType => {
-  if (!utils$1.isString(contentType) || !/^multipart\/form-data(?:\s*;|$)/i.test(contentType.trim())) {
-    return undefined;
-  }
-  const parameters = AxiosHeaders.parseParameters(contentType);
-
-  // An empty boundary names no boundary, the same as leaving the parameter out.
-  return utils$1.hasOwnProp(parameters, 'boundary') && parameters.boundary !== '' ? parameters.boundary : undefined;
-};
-
-// Marks a probe body's cancellation result as handled. Reads `then` once and
-// does not go through the global Promise or `Promise.prototype.catch`, so a
-// rejected cancellation from a custom body cannot surface as an unhandled
-// rejection.
-const ignoreRejection = result => {
-  try {
-    if (result !== null && (typeof result === 'object' || typeof result === 'function')) {
-      const then = result.then;
-      if (isFunction(then)) {
-        then.call(result, undefined, utils$1.noop);
-      }
-    }
-  } catch (e) {
-    // Ignored: the cancellation has already been requested.
-  }
-};
-
-// On Node.js 22 and older, the body of the throwaway `new Response('')` used by
-// the response-stream probe leaves its stream's internal closed promise pending
-// until the stream is cancelled, which async-leak detectors report for every
-// realm that loads axios. This cleanup runs in `finally`, whether the check
-// returned or threw, and is best-effort so it never affects the probe result.
-const cancelProbeBody = body => {
-  if (body == null) {
-    return;
-  }
-  try {
-    const cancel = body.cancel;
-    if (isFunction(cancel)) {
-      ignoreRejection(cancel.call(body));
-    }
-  } catch (e) {
-    // Ignored: an uncancellable probe body is still a valid probe result.
-  }
-};
 const maybeWithAuthCredentials = url => {
   const protocolIndex = url.indexOf('://');
   let urlToCheck = url;
@@ -130996,14 +129638,12 @@ const factory = env => {
     skipUndefined: true
   }, {
     Request: globalObject.Request,
-    Response: globalObject.Response,
-    Blob: globalObject.Blob
+    Response: globalObject.Response
   }, env);
-  const envFetch = utils$1.hasOwnProp(env, 'fetch') ? env.fetch : undefined;
   const {
+    fetch: envFetch,
     Request,
-    Response,
-    Blob
+    Response
   } = env;
   const isFetchSupported = envFetch ? isFunction(envFetch) : typeof fetch === 'function';
   const isRequestSupported = isFunction(Request);
@@ -131025,31 +129665,11 @@ const factory = env => {
     });
     const hasContentType = request.headers.has('Content-Type');
     if (request.body != null) {
-      ignoreRejection(request.body.cancel());
+      request.body.cancel();
     }
     return duplexAccessed && !hasContentType;
   });
-  const supportsResponseStream = isResponseSupported && isReadableStreamSupported && test(() => {
-    const probeBody = new Response('').body;
-    try {
-      return utils$1.isReadableStream(probeBody);
-    } finally {
-      cancelProbeBody(probeBody);
-    }
-  });
-
-  // Some runtimes reject every explicit cache mode. Use own defaults for both
-  // probes so unrelated polluted options cannot affect cache-mode detection.
-  const requestDefaults = Object.assign(Object.create(null), DEFAULT_REQUEST_OPTIONS);
-  if (isRequestSupported && !test(() => new Request(platform.origin, requestDefaults))) {
-    delete requestDefaults.cache;
-
-    // Only omit cache when that makes Request construction succeed. Otherwise
-    // retain the explicit default that protects supporting runtimes from pollution.
-    if (!test(() => new Request(platform.origin, requestDefaults))) {
-      requestDefaults.cache = DEFAULT_REQUEST_OPTIONS.cache;
-    }
-  }
+  const supportsResponseStream = isResponseSupported && isReadableStreamSupported && test(() => utils$1.isReadableStream(new Response('').body));
   const resolvers = {
     stream: supportsResponseStream && (res => res.body)
   };
@@ -131070,6 +129690,13 @@ const factory = env => {
     }
     if (utils$1.isBlob(body)) {
       return body.size;
+    }
+    if (utils$1.isSpecCompliantForm(body)) {
+      const _request = new Request(platform.origin, {
+        method: 'POST',
+        body
+      });
+      return (await _request.arrayBuffer()).byteLength;
     }
     if (utils$1.isArrayBufferView(body) || utils$1.isArrayBuffer(body)) {
       return body.byteLength;
@@ -131115,12 +129742,11 @@ const factory = env => {
     });
     let requestContentLength;
 
-    // AxiosErrors we raise while request or response bodies are being streamed. Captured
+    // AxiosError we raise while the request body is being streamed. Captured
     // by identity so the catch block can surface it directly, regardless of
     // how the runtime wraps the resulting fetch rejection (undici exposes it
     // as `err.cause`; some browsers drop the original error entirely).
     let pendingBodyError = null;
-    let pendingResponseError = null;
     const maxBodyLengthError = () => new AxiosError('Request body larger than maxBodyLength limit', AxiosError.ERR_BAD_REQUEST, config, request);
     try {
       // HTTP basic authentication
@@ -131134,9 +129760,8 @@ const factory = env => {
           password
         };
       }
-      let parsedURL;
       if (maybeWithAuthCredentials(url)) {
-        parsedURL = new URL(url, platform.origin);
+        const parsedURL = new URL(url, platform.origin);
         if (!auth && (parsedURL.username || parsedURL.password)) {
           const urlUsername = decodeURIComponentSafe(parsedURL.username);
           const urlPassword = decodeURIComponentSafe(parsedURL.password);
@@ -131159,20 +129784,11 @@ const factory = env => {
       // Enforce maxContentLength for data: URLs up-front so we never materialize
       // an oversized payload. The HTTP adapter applies the same check (see http.js
       // "if (protocol === 'data:')" branch).
-      if (hasMaxContentLength && parsedURL && parsedURL.protocol === 'data:') {
-        const estimated = estimateDataURLDecodedBytes(parsedURL.href);
+      if (hasMaxContentLength && typeof url === 'string' && url.startsWith('data:')) {
+        const estimated = estimateDataURLDecodedBytes(url);
         if (estimated > maxContentLength) {
           throw new AxiosError('maxContentLength size of ' + maxContentLength + ' exceeded', AxiosError.ERR_BAD_RESPONSE, config, request);
         }
-      }
-      const formContentType = utils$1.isSpecCompliantForm(data) && AxiosHeaders.from(own('headers')).getContentType();
-      const formBoundary = getMultipartBoundary(formContentType);
-      if (utils$1.isSpecCompliantForm(data) && method !== 'get' && method !== 'head' && (hasMaxBodyLength || onUploadProgress && supportsRequestStream || formBoundary !== undefined)) {
-        data = createMultipartBody(data, Blob, hasMaxBodyLength ? maxBodyLength : Infinity, maxBodyLengthError, formBoundary);
-        // Blob.type lowercases its value, including a case-sensitive boundary.
-        // Retain the caller's header when an explicit boundary was serialized.
-        headers.setContentType(formBoundary === undefined ? data.type : formContentType);
-        requestContentLength = data.size;
       }
 
       // Enforce maxBodyLength against known-size bodies before dispatch using
@@ -131232,20 +129848,17 @@ const factory = env => {
       // see https://github.com/cloudflare/workerd/issues/902
       const isCredentialsSupported = isRequestSupported && 'credentials' in Request.prototype;
 
-      // fetch writes a FormData body with its own boundary, so drop a Content-Type that
-      // does not name a non-empty multipart/form-data boundary (such as dispatchRequest's
-      // urlencoded default) and let fetch set it. A spec-compliant FormData with an
-      // explicit boundary was already serialized above.
-      if (utils$1.isFormData(data) && getMultipartBoundary(headers.getContentType()) === undefined) {
-        headers.delete('content-type');
+      // If data is FormData and Content-Type is multipart/form-data without boundary,
+      // delete it so fetch can set it correctly with the boundary
+      if (utils$1.isFormData(data)) {
+        const contentType = headers.getContentType();
+        if (contentType && /^multipart\/form-data/i.test(contentType) && !/boundary=/i.test(contentType)) {
+          headers.delete('content-type');
+        }
       }
 
-      // Set User-Agent header if not already set (fetch defaults to 'node' in Node.js).
-      // Skipped in browsers and web workers: Firefox and Safari send a script-set
-      // User-Agent, which is not CORS-safelisted, so a cross-origin request would need a preflight.
-      if (!platform.hasStandardBrowserEnv && !platform.hasStandardBrowserWebWorkerEnv) {
-        headers.set('User-Agent', 'axios/' + VERSION, false);
-      }
+      // Set User-Agent header if not already set (fetch defaults to 'node' in Node.js)
+      headers.set('User-Agent', 'axios/' + VERSION, false);
       const safeFetchOptions = fetchOptions == null ? fetchOptions : Object.assign(Object.create(null), fetchOptions);
       if (safeFetchOptions) {
         // These options are owned by Axios and are already reflected in the
@@ -131266,7 +129879,7 @@ const factory = env => {
         credentials: isCredentialsSupported ? withCredentials : undefined
       });
       if (isRequestSupported) {
-        utils$1.forEach(requestDefaults, (value, key) => {
+        utils$1.forEach(DEFAULT_REQUEST_OPTIONS, (value, key) => {
           if (resolvedOptions[key] === undefined) {
             resolvedOptions[key] = value;
           }
@@ -131309,7 +129922,7 @@ const factory = env => {
           if (hasMaxContentLength) {
             bytesRead = loadedBytes;
             if (bytesRead > maxContentLength) {
-              throw pendingResponseError = new AxiosError('maxContentLength size of ' + maxContentLength + ' exceeded', AxiosError.ERR_BAD_RESPONSE, config, request);
+              throw new AxiosError('maxContentLength size of ' + maxContentLength + ' exceeded', AxiosError.ERR_BAD_RESPONSE, config, request);
             }
           }
           onProgress && onProgress(loadedBytes);
@@ -131376,16 +129989,13 @@ const factory = env => {
       }
 
       // Surface a maxBodyLength violation we raised while the request body was
-      // being streamed. Keeping the original error (rather than reading
+      // being streamed. Matching by identity (rather than reading
       // `err.cause.isAxiosError`) keeps the error deterministic across runtimes
       // and avoids both prototype-pollution reads and mis-attributing a foreign
       // AxiosError that merely happened to land in `err.cause`.
       if (pendingBodyError) {
         request && !pendingBodyError.request && (pendingBodyError.request = request);
         throw pendingBodyError;
-      }
-      if (pendingResponseError) {
-        throw pendingResponseError;
       }
 
       // Re-throw AxiosErrors we raised synchronously (data: URL / content-length
@@ -131412,40 +130022,14 @@ const factory = env => {
   };
 };
 const seedCache = new Map();
-
-// Every adapter the factory has created. The adapter is cached per
-// environment, so one created for another environment, such as by
-// `axios.getAdapter('fetch')` without a config, is still recognized.
-const createdAdapters = new WeakSet();
-const createAdapter = env => {
-  const adapter = factory(env);
-  adapter && createdAdapters.add(adapter);
-  return adapter;
-};
-
-/**
- * Check whether a function was created by the fetch adapter factory.
- *
- * @param {*} adapter The value to check
- *
- * @returns {boolean} `true` for a built-in fetch adapter
- */
-const isFetchAdapter = adapter => createdAdapters.has(adapter);
 const getFetch = config => {
-  const env = Object.create(null);
-  const configuredEnv = config && utils$1.hasOwnProp(config, 'env') && config.env;
-  ['fetch', 'Request', 'Response', 'Blob'].forEach(key => {
-    if (configuredEnv && utils$1.hasOwnProp(configuredEnv, key)) {
-      env[key] = configuredEnv[key];
-    }
-  });
+  let env = config && config.env || {};
   const {
     fetch,
     Request,
-    Response,
-    Blob
+    Response
   } = env;
-  const seeds = [Request, Response, fetch, Blob];
+  const seeds = [Request, Response, fetch];
   let len = seeds.length,
     i = len,
     seed,
@@ -131454,7 +130038,7 @@ const getFetch = config => {
   while (i--) {
     seed = seeds[i];
     target = map.get(seed);
-    target === undefined && map.set(seed, target = i ? new Map() : createAdapter(env));
+    target === undefined && map.set(seed, target = i ? new Map() : factory(env));
     map = target;
   }
   return target;
@@ -131556,16 +130140,6 @@ function getAdapter(adapters, config) {
 }
 
 /**
- * Check whether a resolved adapter function is one of the built-in adapters.
- *
- * @param {Function} adapter The adapter resolved by `getAdapter`
- * @returns {boolean} `true` for the built-in `xhr`, `http` or `fetch` adapter
- */
-function isBuiltinAdapter(adapter) {
-  return !!adapter && (adapter === knownAdapters.xhr || adapter === knownAdapters.http || isFetchAdapter(adapter));
-}
-
-/**
  * Exports Axios adapters and utility to resolve an adapter
  */
 var adapters = {
@@ -131575,63 +130149,11 @@ var adapters = {
    */
   getAdapter,
   /**
-   * Check whether a resolved adapter is a built-in one.
-   * @type {Function}
-   */
-  isBuiltinAdapter,
-  /**
    * Exposes all known adapters
    * @type {Object<string, Function|Object>}
    */
   adapters: knownAdapters
 };
-
-/**
- * Reject a `null` or `undefined` url that a built-in adapter would send
- * somewhere the caller did not choose.
- *
- * With params, the nullish url becomes a query-only url such as `?foo=bar`,
- * which a browser resolves against the current page. Without params, XHR
- * requests `./null` or `./undefined` and the Node adapter throws a native
- * `TypeError`.
- *
- * The request still has a destination when `baseURL` is set, or when the Node
- * HTTP adapter is given a `socketPath`. A caller-supplied adapter handles its
- * own destination and is not checked.
- *
- * `dispatchRequest` and `Axios#getUri` both call this, so `getUri` rejects
- * exactly the configs that a request would reject. Request interceptors are
- * not run by `getUri`, so a url that an interceptor would supply is still
- * missing there. Keep this out of `buildURL` and `buildFullPath`: they only
- * format urls and have other callers.
- *
- * @param {Object} config The merged request config
- * @param {Function} resolveAdapter Returns the adapter that handles the
- * request. Called only for a nullish url without `baseURL`, so a usable url
- * never depends on adapter resolution.
- *
- * @returns {void}
- */
-function assertValidRequestUrl(config, resolveAdapter) {
-  const url = utils$1.getSafeProp(config, 'url');
-  if (url !== null && url !== undefined) {
-    return;
-  }
-  if (utils$1.getSafeProp(config, 'baseURL')) {
-    return;
-  }
-  const adapter = resolveAdapter();
-
-  // Only the Node HTTP adapter reads socketPath; XHR and fetch ignore it.
-  const httpAdapter = adapters.adapters.http;
-  if (httpAdapter && adapter === httpAdapter && utils$1.getSafeProp(config, 'socketPath')) {
-    return;
-  }
-  if (!adapters.isBuiltinAdapter(adapter)) {
-    return;
-  }
-  throw new AxiosError(`Invalid URL: url cannot be ${url === null ? 'null' : 'undefined'} when baseURL is not set`, AxiosError.ERR_INVALID_URL, config);
-}
 
 /**
  * Throws a `CanceledError` if cancellation has been requested.
@@ -131647,35 +130169,6 @@ function throwIfCancellationRequested(config) {
   if (config.signal && config.signal.aborted) {
     throw new CanceledError(null, config);
   }
-}
-
-/**
- * Resolve the clock used to time adapter execution.
- *
- * Prefers the monotonic `performance.now()` so wall-clock adjustments do not
- * skew the measurement, and so frameworks that forbid reading the current
- * time during prerendering (e.g. Next.js Cache Components) accept it. Falls
- * back to `Date.now()` in runtimes without the High Resolution Time API.
- *
- * @returns {() => number} Millisecond clock
- */
-function resolveClock() {
-  return typeof performance !== 'undefined' && utils$1.isFunction(performance.now) ? () => performance.now() : Date.now;
-}
-
-/**
- * Whole milliseconds elapsed since `start`, floored at zero.
- *
- * Rounded so the value stays an integer as with `Date.now()`. The fallback
- * wall clock can move backwards mid-request, so the result is clamped.
- *
- * @param {() => number} now Clock returned by `resolveClock()`
- * @param {number} start Timestamp read from `now`
- *
- * @returns {number} Non-negative elapsed milliseconds
- */
-function elapsedSince(now, start) {
-  return Math.max(0, Math.round(now() - start));
 }
 
 /**
@@ -131696,21 +130189,11 @@ function dispatchRequest(_config) {
   // Transform request data
   config.data = transformData.call(config, config.transformRequest);
   if (['post', 'put', 'patch'].indexOf(config.method) !== -1) {
-    const data = config.data;
-
-    // A Blob or File carries its own type; fetch and XHR would otherwise send
-    // the urlencoded default as an explicit header and override it.
-    config.headers.setContentType(utils$1.isBlob(data) || utils$1.isFile(data) ? data.type || 'application/octet-stream' : 'application/x-www-form-urlencoded', false);
+    config.headers.setContentType('application/x-www-form-urlencoded', false);
   }
   const adapter = adapters.getAdapter(config.adapter || defaults.adapter, config);
-
-  // Runs after resolution so a custom adapter is recognized in any form.
-  assertValidRequestUrl(config, () => adapter);
-  const now = resolveClock();
-  const start = now();
   return adapter(config).then(function onAdapterResolution(response) {
     throwIfCancellationRequested(config);
-    response.duration = elapsedSince(now, start);
 
     // Expose the current response on config so that transformResponse can
     // attach it to any AxiosError it throws (e.g. on JSON parse failure).
@@ -131729,7 +130212,6 @@ function dispatchRequest(_config) {
 
       // Transform response data
       if (reason && reason.response) {
-        reason.response.duration = elapsedSince(now, start);
         config.response = reason.response;
         try {
           reason.response.data = transformData.call(config, config.transformResponse, reason.response);
@@ -131829,21 +130311,6 @@ var validator = {
 
 const validators = validator.validators;
 
-// Recognize header maps without consuming objects intended as literal values.
-// AxiosHeaders from other builds share a brand and header-container interface,
-// but not constructor identity. A tag and toJSON alone can describe a literal.
-const isHeadersBucket = value => {
-  if (value == null || utils$1.isPlainObject(value) || value instanceof AxiosHeaders) {
-    return true;
-  }
-  try {
-    return utils$1.isObject(value) && utils$1.getSafeProp(value, Symbol.toStringTag) === 'AxiosHeaders' && ['toJSON', 'set', 'get', 'has', 'delete', 'clear', 'normalize', 'concat', 'toString', Symbol.iterator].every(method => utils$1.isFunction(utils$1.getSafeProp(value, method)));
-  } catch (e) {
-    // A failed optional brand probe must not prevent literal header serialization.
-    return false;
-  }
-};
-
 /**
  * Create a new instance of Axios
  *
@@ -131886,23 +130353,13 @@ class Axios {
           }
           if (!err.stack) {
             err.stack = stack;
+            // match without the 2 top stack lines
           } else if (stack) {
-            // Match a common suffix after the 2 top frames when available,
-            // otherwise compare the full reconstructed stack.
             const firstNewlineIndex = stack.indexOf('\n');
             const secondNewlineIndex = firstNewlineIndex === -1 ? -1 : stack.indexOf('\n', firstNewlineIndex + 1);
-            const duplicateCheckSuffix = secondNewlineIndex === -1 ? stack : stack.slice(secondNewlineIndex + 1);
-
-            // `AxiosError.from()` may have already inlined the wrapped error's
-            // stack under a `Caused by:` marker. Keep the reconstructed caller
-            // frames ahead of that marker so stack-only reporters do not read
-            // them as part of the low-level cause.
-            const currentStack = String(err.stack);
-            const causeIndex = getCauseStackIndex(err, currentStack);
-            const stackHead = causeIndex === -1 ? currentStack : currentStack.slice(0, causeIndex);
-            const causeSection = causeIndex === -1 ? '' : currentStack.slice(causeIndex);
-            if (!stackHead.endsWith(duplicateCheckSuffix)) {
-              err.stack = stackHead + '\n' + stack + causeSection;
+            const stackWithoutTwoTopLines = secondNewlineIndex === -1 ? '' : stack.slice(secondNewlineIndex + 1);
+            if (!String(err.stack).endsWith(stackWithoutTwoTopLines)) {
+              err.stack += '\n' + stack;
             }
           }
         } catch (e) {
@@ -131916,13 +130373,12 @@ class Axios {
     /*eslint no-param-reassign:0*/
     // Allow for axios('example/url'[, config]) a la fetch API
     if (typeof configOrUrl === 'string') {
-      // The url goes on the freshly merged config, never on the caller's
-      // config, which may be shared between requests or frozen. The caller's
-      // own `url` is not read, since the url argument replaces it.
-      config = mergeConfigWithUrl(this.defaults, utils$1.isObject(config) || utils$1.isFunction(config) ? config : {}, configOrUrl);
+      config = config || {};
+      config.url = configOrUrl;
     } else {
-      config = mergeConfig(this.defaults, configOrUrl || {});
+      config = configOrUrl || {};
     }
+    config = mergeConfig(this.defaults, config);
     const {
       transitional,
       paramsSerializer,
@@ -131935,8 +130391,7 @@ class Axios {
         clarifyTimeoutError: validators.transitional(validators.boolean),
         legacyInterceptorReqResOrdering: validators.transitional(validators.boolean),
         advertiseZstdAcceptEncoding: validators.transitional(validators.boolean),
-        validateStatusUndefinedResolves: validators.transitional(validators.boolean),
-        encodeBasicAuthUsername: validators.transitional(validators.boolean)
+        validateStatusUndefinedResolves: validators.transitional(validators.boolean)
       }, false);
     }
     if (paramsSerializer != null) {
@@ -131953,28 +130408,23 @@ class Axios {
     }
 
     // Set config.allowAbsoluteUrls
-    if (config.allowAbsoluteUrls !== undefined) ; else if (utils$1.hasOwnProp(this.defaults, 'allowAbsoluteUrls') && this.defaults.allowAbsoluteUrls !== undefined) {
+    if (config.allowAbsoluteUrls !== undefined) ; else if (this.defaults.allowAbsoluteUrls !== undefined) {
       config.allowAbsoluteUrls = this.defaults.allowAbsoluteUrls;
     } else {
       config.allowAbsoluteUrls = true;
     }
     validator.assertOptions(config, {
       baseUrl: validators.spelling('baseURL'),
-      withXsrfToken: validators.spelling('withXSRFToken'),
-      serializeErrorResponse: validators.boolean
+      withXsrfToken: validators.spelling('withXSRFToken')
     }, true);
 
     // Set config.method
     config.method = (utils$1.getSafeProp(config, 'method') || utils$1.getSafeProp(this.defaults, 'method') || 'get').toLowerCase();
 
-    // Flatten header defaults without consuming literal method-named headers.
-    const commonHeaders = utils$1.getSafeProp(headers, 'common');
-    const methodHeaders = utils$1.getSafeProp(headers, config.method);
-    const contextHeaders = headers && utils$1.merge(isHeadersBucket(commonHeaders) ? commonHeaders : undefined, isHeadersBucket(methodHeaders) ? methodHeaders : undefined);
+    // Flatten headers
+    let contextHeaders = headers && utils$1.merge(headers.common, headers[config.method]);
     headers && utils$1.forEach(methodList.concat('common'), method => {
-      if (isHeadersBucket(utils$1.getSafeProp(headers, method))) {
-        delete headers[method];
-      }
+      delete headers[method];
     });
     config.headers = AxiosHeaders.concat(contextHeaders, headers);
 
@@ -132051,7 +130501,6 @@ class Axios {
   }
   getUri(config) {
     config = mergeConfig(this.defaults, config);
-    assertValidRequestUrl(config, () => adapters.getAdapter(config.adapter || defaults.adapter, config));
     const fullPath = buildFullPath(config.baseURL, config.url, config.allowAbsoluteUrls, config);
     return buildURL(fullPath, config.params, config.paramsSerializer);
   }
@@ -132060,7 +130509,7 @@ class Axios {
 // Provide aliases for supported request methods
 utils$1.forEach(['delete', 'get', 'head', 'options'], function forEachMethodNoData(method) {
   /*eslint func-names:0*/
-  Axios.prototype[method] = async function (url, config) {
+  Axios.prototype[method] = function (url, config) {
     return this.request(mergeConfig(config || {}, {
       method,
       url,
@@ -132070,7 +130519,7 @@ utils$1.forEach(['delete', 'get', 'head', 'options'], function forEachMethodNoDa
 });
 utils$1.forEach(['post', 'put', 'patch', 'query'], function forEachMethodWithData(method) {
   function generateHTTPMethod(isForm) {
-    return async function httpMethod(url, data, config) {
+    return function httpMethod(url, data, config) {
       return this.request(mergeConfig(config || {}, {
         method,
         headers: isForm ? {
@@ -161892,17 +160341,11 @@ const utils_isPlainObject = (val) => {
   const prototype = getPrototypeOf(val);
   return (
     (prototype === null || prototype === Object.prototype || getPrototypeOf(prototype) === null) &&
-    // Treat own Symbol.toStringTag or Symbol.iterator members as evidence the
-    // value is tagged/iterable, ignoring members reachable only through shared
-    // or terminal prototype boundaries. This is exactly what
-    // hasOwnInPrototypeChain(val, prop) computes here: every prototype admitted
-    // above (null, Object.prototype, or a terminal null-prototype template) is
-    // a boundary, so the walk never inspects anything but `val`'s own members,
-    // and stops before even those when `val` is itself the boundary
-    // Object.prototype. Checking that inline avoids allocating the walker's
-    // `seen` list twice per call on the mergeConfig / merge hot path.
-    (isPrototypeBoundary(val, prototype, true) ||
-      (!utils_hasOwnProperty(val, toStringTag) && !utils_hasOwnProperty(val, utils_iterator)))
+    // Treat safe own/inherited Symbol.toStringTag or Symbol.iterator members as
+    // evidence the value is tagged/iterable, while ignoring members reachable
+    // only through shared or terminal prototype boundaries.
+    !hasOwnInPrototypeChain(val, toStringTag) &&
+    !hasOwnInPrototypeChain(val, utils_iterator)
   );
 };
 
@@ -162166,30 +160609,15 @@ const isContextDefined = (context) => !isUndefined(context) && context !== _glob
 function utils_merge(...objs) {
   const { caseless, skipUndefined } = (isContextDefined(this) && this) || {};
   const result = {};
-  // Caseless lookup only applies to string keys — symbol keys are
-  // identity-matched. Every string key that reaches `result` passes through
-  // this index first, so it can never hold two case variants of one key and a
-  // lowercase -> key map is exactly what findKey(result, key) would rescan
-  // Object.keys(result) for on each assignment.
-  const lowerCaseKeys = caseless ? Object.create(null) : null;
   const assignValue = (val, key) => {
     // Skip dangerous property names to prevent prototype pollution
     if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
       return;
     }
 
-    let targetKey = key;
-    if (lowerCaseKeys && typeof key === 'string') {
-      const lowerKey = key.toLowerCase();
-      const knownKey = lowerCaseKeys[lowerKey];
-      // A key recorded but absent from `result` was skipped by skipUndefined;
-      // the later spelling wins then, as it does for findKey.
-      if (knownKey !== undefined && utils_hasOwnProperty(result, knownKey)) {
-        targetKey = knownKey;
-      } else {
-        lowerCaseKeys[lowerKey] = key;
-      }
-    }
+    // findKey lowercases the key, so caseless lookup only applies to strings —
+    // symbol keys are identity-matched.
+    const targetKey = (caseless && typeof key === 'string' && findKey(result, key)) || key;
     // Read via own-prop only — a bare `result[targetKey]` walks the prototype
     // chain, so a polluted Object.prototype value could surface here and get
     // copied into the merged result.
@@ -162211,21 +160639,9 @@ function utils_merge(...objs) {
       continue;
     }
 
+    forEach(source, assignValue);
+
     if (typeof source !== 'object' || isArray(source)) {
-      forEach(source, assignValue);
-      continue;
-    }
-
-    // Same as forEach() for a non-Buffer object, without its per-call
-    // options object and repeated Buffer check on this recursive hot path.
-    // forEach's allOwnKeys option is not mirrored here; keep this loop in
-    // sync if forEach's plain-object iteration ever changes.
-    const keys = Object.keys(source);
-    for (let j = 0, len = keys.length; j < len; j++) {
-      assignValue(source[keys[j]], keys[j]);
-    }
-
-    if (!Object.getOwnPropertySymbols) {
       continue;
     }
 
@@ -162384,37 +160800,7 @@ const toArray = (thing) => {
   if (!thing) return null;
   if (isArray(thing)) return thing;
   let i = thing.length;
-  if (!Number.isSafeInteger(i) || i < 0 || i > 0xffffffff) return null;
-
-  // Bound the copy by actual indexed properties, including hidden and inherited
-  // members of array-like collections, rather than by the declared length alone.
-  const indexes = new Set();
-  const seen = new Set();
-  let source = thing;
-
-  while (source != null && indexes.size < i) {
-    if (seen.has(source)) return null;
-    seen.add(source);
-
-    const prototype = getPrototypeOf(source);
-    if (isPrototypeBoundary(source, prototype, source === thing)) break;
-
-    Object.getOwnPropertyNames(source).forEach((key) => {
-      const index = +key;
-      if (
-        Number.isInteger(index) &&
-        index >= 0 &&
-        index < i &&
-        String(index) === key &&
-        utils_hasOwnProperty(source, key)
-      ) {
-        indexes.add(index);
-      }
-    });
-    source = prototype;
-  }
-
-  if (indexes.size !== i) return null;
+  if (!isNumber(i)) return null;
   const arr = new Array(i);
   while (i-- > 0) {
     arr[i] = thing[i];
@@ -162591,19 +160977,10 @@ function isSpecCompliantForm(thing) {
  * Recursively converts an object to a JSON-compatible object, handling circular references and Buffers.
  *
  * @param {Object} obj - The object to convert.
- * @param {Function} [replacer] - Optional `(value, key) => value` function, called for each
- *   child value before it is visited. Its return value is serialized in place of the
- *   original. `key` is the property name for object properties, the index for array
- *   elements, and `undefined` for Set elements. It is not called for the root value, or
- *   for the children of a Buffer or of an object with a `toJSON` method, because those
- *   are returned unchanged without being walked. A value that is not a function is
- *   ignored, so `toJSONObject` can still be passed as an `Array.prototype.map`
- *   callback, which receives the element index as its second argument.
  * @returns {Object} The JSON-compatible object.
  */
-const toJSONObject = (obj, replacer) => {
+const toJSONObject = (obj) => {
   const visited = new WeakSet();
-  const replace = isFunction(replacer) ? replacer : null;
 
   const visit = (source) => {
     if (isObject(source)) {
@@ -162625,14 +161002,14 @@ const toJSONObject = (obj, replacer) => {
         if (isSet(source)) {
           target = [];
           for (const value of source) {
-            const reducedValue = visit(replace ? replace(value, undefined) : value);
+            const reducedValue = visit(value);
             !isUndefined(reducedValue) && target.push(reducedValue);
           }
         } else {
           target = isArray(source) ? [] : {};
 
           forEach(source, (value, key) => {
-            const reducedValue = visit(replace ? replace(value, key) : value);
+            const reducedValue = visit(value);
             !isUndefined(reducedValue) && (target[key] = reducedValue);
           });
         }
@@ -162842,8 +161219,7 @@ const ignoreDuplicateOf = utils.toObjectSet([
  * @returns {Object} Headers parsed into an object
  */
 /* harmony default export */ const parseHeaders = ((rawHeaders) => {
-  // Header names are data, including __proto__; avoid inherited setters.
-  const parsed = Object.create(null);
+  const parsed = {};
   let key;
   let val;
   let i;
@@ -163089,22 +161465,9 @@ function AxiosHeaders_parseParameters(value) {
 
 const isValidHeaderName = (str) => /^[-_a-zA-Z0-9^`|~,!#$%&'*+.]+$/.test(str.trim());
 
-// `__proto__` is a valid field name, and the one name the uppercase mapping at
-// the bottom of this file cannot reach: it is inherited from Object.prototype
-// instead of being declared on AxiosHeaders.prototype, so `self.__proto__ = v`
-// runs the inherited setter. That silently discards the header, and an array
-// value replaces the instance prototype, taking every method with it.
-// Store it under the same kind of case variant that mapping uses for `set` and
-// `constructor`. Header lookup is caseless, so it reads back under either
-// spelling, and no own `__proto__` slot is ever created for a later
-// `Object.assign` to copy onto a plain object through the same setter.
-const PROTO_HEADER_SLOT = '__Proto__';
-
-const headerSlot = (name) => (name === '__proto__' ? PROTO_HEADER_SLOT : name);
-
 function matchHeaderValue(context, value, header, filter, isHeaderNameFilter) {
   if (utils.isFunction(filter)) {
-    return filter.call(context, value, header);
+    return filter.call(this, value, header);
   }
 
   if (isHeaderNameFilter) {
@@ -163170,7 +161533,7 @@ class AxiosHeaders {
         _rewrite === true ||
         (_rewrite === undefined && self[key] !== false)
       ) {
-        self[headerSlot(key || _header)] = normalizeValue(_value);
+        self[key || _header] = normalizeValue(_value);
       }
     }
 
@@ -163299,7 +161662,7 @@ class AxiosHeaders {
 
   normalize(format) {
     const self = this;
-    const headers = Object.create(null);
+    const headers = {};
 
     utils.forEach(this, (value, header) => {
       const key = utils.findKey(headers, header);
@@ -163310,7 +161673,7 @@ class AxiosHeaders {
         return;
       }
 
-      const normalized = headerSlot(format ? formatHeader(header) : String(header).trim());
+      const normalized = format ? formatHeader(header) : String(header).trim();
 
       if (normalized !== header) {
         delete self[header];
@@ -163404,7 +161767,6 @@ class AxiosHeaders {
 AxiosHeaders.accessor([
   'Content-Type',
   'Content-Length',
-  'Content-Encoding',
   'Accept',
   'Accept-Encoding',
   'User-Agent',
@@ -163434,177 +161796,28 @@ utils.freezeMethods(AxiosHeaders);
 
 const REDACTED = '[REDACTED ****]';
 
-// A Node agent keeps `sockets`, `freeSockets`, and `requests` maps whose
-// sockets and requests share subgraphs, most of all Node's timer lists when a
-// `timeout` is set. The snapshot walk serializes a shared subgraph once for
-// every path that reaches it, so a logged AxiosError could grow without bound
-// and exhaust the heap (#11145). During serialization, without mutating the
-// live config, a bounded '[Name]' label replaces:
-// - a class instance stored under an httpAgent/httpsAgent key at any depth;
-// - any other reference, under any key or in an array or Set, to the agent
-//   stored as an own data property at config.httpAgent or config.httpsAgent;
-// - an object under any key that has the shape of a Node agent: an
-//   addRequest() method and own sockets, freeSockets, and requests data
-//   properties, such as the agent of a request reached through a stream
-//   passed as `data`. The shape check never invokes a getter.
-// Under the agent keys, plain objects, arrays, Date, RegExp, URLSearchParams,
-// and values with their own or an inherited toJSON keep their usual
-// serialization; other class instances, including Map, Set, and typed arrays,
-// are labeled. A value with a toJSON method is never labeled by its shape.
-// Agents set through a getter or inherited by the config are not collected
-// for the identity check; the value at an agent key is inspected (no getter
-// runs) even when that key is redacted.
-const AGENT_KEYS = ['httpAgent', 'httpsAgent'];
-const MAX_AGENT_LABEL_LENGTH = 100;
-
-// The prototype walks below stop at an object they have already visited, so a
-// Proxy whose getPrototypeOf trap returns a cycle cannot loop forever.
 function hasOwnOrPrototypeToJSON(source) {
   if (utils.hasOwnProp(source, 'toJSON')) {
     return true;
   }
 
-  const seen = new Set([source]);
   let prototype = Object.getPrototypeOf(source);
 
-  // Hooks on the shared built-in prototypes come from prototype pollution, not
-  // from the value's own class, so they are never used.
-  while (
-    prototype &&
-    prototype !== Object.prototype &&
-    prototype !== Array.prototype &&
-    !seen.has(prototype)
-  ) {
+  while (prototype && prototype !== Object.prototype) {
     if (utils.hasOwnProp(prototype, 'toJSON')) {
       return true;
     }
 
-    seen.add(prototype);
     prototype = Object.getPrototypeOf(prototype);
   }
 
   return false;
 }
 
-function isAgentLike(value) {
-  if (!utils.isObject(value)) {
-    return false;
-  }
-
-  try {
-    return !(
-      utils.isPlainObject(value) ||
-      utils.isArray(value) ||
-      hasOwnOrPrototypeToJSON(value) ||
-      utils.isDate(value) ||
-      utils.isRegExp(value) ||
-      utils.isURLSearchParams(value)
-    );
-  } catch (e) {
-    // an object that cannot be inspected is labeled rather than walked
-    return true;
-  }
-}
-
-// Return the value of a data property found on `source` (or, with
-// `inherited`, on its prototype chain) without invoking an accessor. A missing
-// key or an accessor gives undefined.
-function readDataProperty(source, key, inherited) {
-  const seen = new Set();
-  let target = source;
-
-  while (target && !seen.has(target)) {
-    seen.add(target);
-    const descriptor = Object.getOwnPropertyDescriptor(target, key);
-
-    if (descriptor) {
-      return 'value' in descriptor ? descriptor.value : undefined;
-    }
-
-    if (!inherited) {
-      return undefined;
-    }
-
-    target = Object.getPrototypeOf(target);
-  }
-
-  return undefined;
-}
-
-// The pool maps are own data properties of every Node agent instance, so a
-// polluted Object.prototype cannot make an ordinary object match. The check
-// reads property descriptors only, so no getter runs, including one on a key
-// that `redact` will mask.
-function hasAgentShape(value) {
-  try {
-    return (
-      utils.isObject(readDataProperty(value, 'sockets')) &&
-      utils.isObject(readDataProperty(value, 'freeSockets')) &&
-      utils.isObject(readDataProperty(value, 'requests')) &&
-      utils.isFunction(readDataProperty(value, 'addRequest', true)) &&
-      !utils.isPlainObject(value) &&
-      !hasOwnOrPrototypeToJSON(value)
-    );
-  } catch (e) {
-    // an object that cannot be inspected keeps its usual serialization
-    return false;
-  }
-}
-
-function agentLabel(value) {
-  let name;
-  try {
-    const ctor = value.constructor;
-    name = ctor && ctor.name;
-  } catch (e) {
-    // a throwing constructor or name accessor still gets the generic label
-  }
-  const isUsableName =
-    typeof name === 'string' && name.length > 0 && name.length <= MAX_AGENT_LABEL_LENGTH;
-  return `[${isUsableName ? name : 'Agent'}]`;
-}
-
-// Collect the agents set directly on the config so other references to the
-// same instance are labeled too. Only own data properties are read, so no
-// getter runs here.
-function createAgentReplacer(config) {
-  const knownAgents = new Set();
-
-  if (utils.isObject(config)) {
-    for (const key of AGENT_KEYS) {
-      let descriptor;
-      try {
-        descriptor = Object.getOwnPropertyDescriptor(config, key);
-      } catch (e) {
-        // a config whose own properties cannot be read is still serialized
-        continue;
-      }
-      if (descriptor && 'value' in descriptor && isAgentLike(descriptor.value)) {
-        knownAgents.add(descriptor.value);
-      }
-    }
-  }
-
-  return (value, key) => {
-    if (
-      utils.isObject(value) &&
-      (knownAgents.has(value) ||
-        (AGENT_KEYS.includes(key) && isAgentLike(value)) ||
-        hasAgentShape(value))
-    ) {
-      return agentLabel(value);
-    }
-
-    return value;
-  };
-}
-
 // Build a plain-object snapshot of `config` and replace the value of any key
-// (case-insensitive) listed in `redactKeys` with REDACTED, without reading that
-// key's value. Walks through arrays and AxiosHeaders, passes every other child
-// through `replaceAgent` before visiting it, and short-circuits on circular
-// references.
-function redactConfig(config, redactKeys, replaceAgent) {
+// (case-insensitive) listed in `redactKeys` with REDACTED. Walks through arrays
+// and AxiosHeaders, and short-circuits on circular references.
+function redactConfig(config, redactKeys) {
   const lowerKeys = new Set(redactKeys.map((k) => String(k).toLowerCase()));
   const seen = [];
 
@@ -163623,7 +161836,7 @@ function redactConfig(config, redactKeys, replaceAgent) {
     if (utils.isArray(source)) {
       result = [];
       source.forEach((v, i) => {
-        const reducedValue = visit(replaceAgent(v, i));
+        const reducedValue = visit(v);
         if (!utils.isUndefined(reducedValue)) {
           result[i] = reducedValue;
         }
@@ -163635,10 +161848,8 @@ function redactConfig(config, redactKeys, replaceAgent) {
       }
 
       result = Object.create(null);
-      for (const key of Object.keys(source)) {
-        const reducedValue = lowerKeys.has(key.toLowerCase())
-          ? REDACTED
-          : visit(replaceAgent(source[key], key));
+      for (const [key, value] of Object.entries(source)) {
+        const reducedValue = lowerKeys.has(key.toLowerCase()) ? REDACTED : visit(value);
         if (!utils.isUndefined(reducedValue)) {
           result[key] = reducedValue;
         }
@@ -163650,280 +161861,6 @@ function redactConfig(config, redactKeys, replaceAgent) {
   };
 
   return visit(config);
-}
-
-// A response body is parsed server data, so a plain object carrying
-// `isAxiosError: true` is not treated as an error. Only real errors are. The
-// internal `[[ErrorData]]` check also matches an error from another realm (an
-// iframe or a `vm` context), which fails `instanceof` here.
-function isAxiosErrorLike(value) {
-  if (value instanceof AxiosError) {
-    return true;
-  }
-  if (!(value instanceof Error) && Object.prototype.toString.call(value) !== '[object Error]') {
-    return false;
-  }
-  return utils.hasOwnProp(value, 'isAxiosError') && value.isAxiosError === true;
-}
-
-function isUnsafeSnapshotKey(key) {
-  return key === '__proto__' || key === 'constructor' || key === 'prototype';
-}
-
-// Response bodies are controlled by the server, so the snapshot only walks this
-// many levels deep. Deeper values are omitted, like cyclic back-edges, which
-// keeps `toJSON()` well clear of the call stack limit.
-const MAX_SNAPSHOT_DEPTH = 100;
-
-// Binary bodies are omitted rather than copied byte by byte into the snapshot.
-function isBinarySnapshotValue(value) {
-  return (
-    utils.isArrayBuffer(value) ||
-    utils.isArrayBufferView(value) ||
-    utils.isBlob(value) ||
-    utils.isFile(value)
-  );
-}
-
-// Arrays keep their prototype so callers can still use array methods on the
-// snapshot. A non-enumerable own `toJSON` set to undefined shadows any hook a
-// polluted `Array.prototype` or `Object.prototype` adds, and `JSON.stringify`
-// ignores it because it is not a function.
-function createSnapshotArray(length) {
-  const array = new Array(length);
-  Object.defineProperty(array, 'toJSON', { __proto__: null, value: undefined });
-  return array;
-}
-
-// Define each element as an own property, so neither an accessor nor a value
-// that a polluted `Array.prototype` adds at that index is ever used.
-function setSnapshotElement(array, index, value) {
-  Object.defineProperty(array, index, {
-    __proto__: null,
-    value,
-    writable: true,
-    enumerable: true,
-    configurable: true,
-  });
-}
-
-// Iterate Sets with the built-in iterator, so a subclass cannot substitute its own.
-// It checks the internal Set slot itself, so it also accepts a Set created in
-// another realm (an iframe or a `vm` context) and throws for a lookalike.
-const setValues = typeof Set !== 'undefined' ? Set.prototype.values : null;
-
-// `valueOf` of each boxed primitive type, read once. Calling one on a value
-// without the matching internal slot throws, so a spoofed `Symbol.toStringTag`
-// cannot pass an ordinary object off as a boxed primitive.
-const boxedPrimitiveValueOf = {
-  '[object Number]': Number.prototype.valueOf,
-  '[object String]': String.prototype.valueOf,
-  '[object Boolean]': Boolean.prototype.valueOf,
-};
-if (utils.isFunction(utils.global.BigInt)) {
-  boxedPrimitiveValueOf['[object BigInt]'] = utils.global.BigInt.prototype.valueOf;
-}
-
-// Return `{ value }` with the primitive inside a boxed `Number`, `String`,
-// `Boolean` or `BigInt` object, as `JSON.stringify` unwraps them, or undefined.
-function unboxPrimitive(value) {
-  const valueOf = boxedPrimitiveValueOf[Object.prototype.toString.call(value)];
-  if (!valueOf) {
-    return undefined;
-  }
-  try {
-    return { value: valueOf.call(value) };
-  } catch (err) {
-    return undefined;
-  }
-}
-
-// Cycle-safe plain snapshot for error response payloads. Expands custom `toJSON`
-// hooks (on plain objects too) before applying `redact` keys so secrets cannot
-// bypass redaction. Like `JSON.stringify`, a hook is called with its property
-// key, a `toJSON` result is not expanded a second time, a hook returning its
-// own object serializes that object's fields, boxed primitives are unwrapped,
-// and a dropped array element becomes `null` so later elements keep their
-// index. Functions (including `toJSON` hooks) and symbols are dropped and
-// bigints become strings, so the snapshot is always safe to `JSON.stringify`.
-// Axios errors, streams and binary bodies are omitted. Objects in the snapshot
-// have a null prototype and arrays shadow `toJSON`, so a polluted prototype
-// hook cannot run when a logger stringifies the snapshot. Returns undefined instead of throwing when the value
-// cannot be read (for example, a throwing getter).
-function snapshotErrorResponseValue(source, rootKey, redactKeys) {
-  const lowerKeys = new Set((redactKeys || []).map((k) => String(k).toLowerCase()));
-  // The ancestors being walked. A Set, not an array, so an index setter that a
-  // polluted `Array.prototype` adds cannot drop entries and hide a cycle.
-  const seen = new Set();
-
-  const visit = (value, key, depth, isToJSONResult) => {
-    if (typeof value === 'bigint') {
-      return value.toString();
-    }
-    if (typeof value === 'function' || typeof value === 'symbol') {
-      return undefined;
-    }
-    if (value === null || typeof value !== 'object') {
-      return value;
-    }
-    if (
-      depth > MAX_SNAPSHOT_DEPTH ||
-      isBinarySnapshotValue(value) ||
-      utils.isStream(value) ||
-      utils.isReadableStream(value) ||
-      isAxiosErrorLike(value) ||
-      seen.has(value)
-    ) {
-      return undefined;
-    }
-
-    // Only hooks on the value or its own prototype chain are used, so a
-    // polluted `Object.prototype.toJSON` is never called. The property is read
-    // once, so a getter cannot return a different hook from the one checked.
-    let hook;
-    if (!isToJSONResult && hasOwnOrPrototypeToJSON(value)) {
-      try {
-        hook = value.toJSON;
-      } catch (err) {
-        return undefined;
-      }
-    }
-
-    if (utils.isFunction(hook)) {
-      let expanded;
-      try {
-        expanded = hook.call(value, key);
-      } catch (err) {
-        return undefined;
-      }
-      // A hook that returns its own object falls through and serializes that
-      // object's fields. Otherwise keep the source in `seen` while walking the
-      // result, so a result that points back at it is treated as a cycle.
-      if (expanded !== value) {
-        seen.add(value);
-        const result = visit(expanded, key, depth, true);
-        seen.delete(value);
-        return result;
-      }
-    }
-
-    const unboxed = unboxPrimitive(value);
-    if (unboxed) {
-      return visit(unboxed.value, key, depth, true);
-    }
-
-    let setIterator;
-    if (
-      setValues &&
-      (value instanceof Set || Object.prototype.toString.call(value) === '[object Set]')
-    ) {
-      try {
-        setIterator = setValues.call(value);
-      } catch (err) {
-        // Not a real Set: serialize its fields like any other object.
-      }
-    }
-
-    seen.add(value);
-
-    // Like `JSON.stringify`, a dropped array element becomes `null` so the
-    // elements after it keep their index.
-    // An index listed in `redact` is redacted, as an object key with the same
-    // name would be.
-    const toElement = (element, index) => {
-      const elementKey = String(index);
-      if (lowerKeys.has(elementKey)) {
-        return REDACTED;
-      }
-      const reducedValue = visit(element, elementKey, depth + 1, false);
-      return utils.isUndefined(reducedValue) ? null : reducedValue;
-    };
-
-    let result;
-    if (setIterator) {
-      result = createSnapshotArray(0);
-      for (const element of setIterator) {
-        setSnapshotElement(result, result.length, toElement(element, result.length));
-      }
-    } else if (utils.isArray(value)) {
-      // Walk the indices directly rather than through an overridable
-      // `forEach`, as `JSON.stringify` does. A hole becomes an own `null`,
-      // which is what `JSON.stringify` writes for it, so the snapshot never
-      // reads an inherited value at that index.
-      result = createSnapshotArray(value.length);
-      for (let i = 0; i < result.length; i++) {
-        setSnapshotElement(result, i, utils.hasOwnProp(value, i) ? toElement(value[i], i) : null);
-      }
-    } else {
-      result = Object.create(null);
-      for (const [entryKey, nested] of Object.entries(value)) {
-        if (isUnsafeSnapshotKey(entryKey)) {
-          continue;
-        }
-        const reducedValue = lowerKeys.has(entryKey.toLowerCase())
-          ? REDACTED
-          : visit(nested, entryKey, depth + 1, false);
-        if (!utils.isUndefined(reducedValue)) {
-          result[entryKey] = reducedValue;
-        }
-      }
-    }
-
-    seen.delete(value);
-    return result;
-  };
-
-  try {
-    return visit(source, rootKey, 0, false);
-  } catch (err) {
-    return undefined;
-  }
-}
-
-// Build a plain-object snapshot of the error `response` without `config` or
-// `request` references that would re-introduce circular JSON issues (#4836).
-function serializeErrorResponse(response, redactKeys) {
-  if (!response || typeof response !== 'object') {
-    return undefined;
-  }
-
-  const keys = utils.isArray(redactKeys) ? redactKeys : [];
-  const lowerKeys = new Set(keys.map((k) => String(k).toLowerCase()));
-  const snapshot = Object.create(null);
-
-  // `status` is never redacted: the error already exposes it as `status`, and
-  // its message usually includes it.
-  if (utils.hasOwnProp(response, 'status')) {
-    snapshot.status = response.status;
-  }
-
-  if (utils.hasOwnProp(response, 'statusText')) {
-    snapshot.statusText = lowerKeys.has('statustext') ? REDACTED : response.statusText;
-  }
-
-  if (utils.hasOwnProp(response, 'headers') && response.headers != null) {
-    if (lowerKeys.has('headers')) {
-      snapshot.headers = REDACTED;
-    } else {
-      const serializedHeaders = snapshotErrorResponseValue(response.headers, 'headers', keys);
-      if (!utils.isUndefined(serializedHeaders)) {
-        snapshot.headers = serializedHeaders;
-      }
-    }
-  }
-
-  if (utils.hasOwnProp(response, 'data')) {
-    if (lowerKeys.has('data')) {
-      snapshot.data = REDACTED;
-    } else {
-      const serializedData = snapshotErrorResponseValue(response.data, 'data', keys);
-      if (!utils.isUndefined(serializedData)) {
-        snapshot.data = serializedData;
-      }
-    }
-  }
-
-  return snapshot;
 }
 
 function stringifySafely(value) {
@@ -163947,61 +161884,6 @@ function aggregateErrorMessage(error) {
     .join('; ');
 
   return message || error.name || 'AggregateError';
-}
-
-// Shared with `Axios.prototype.request`, which splices the reconstructed
-// caller frames in ahead of this marker.
-const CAUSED_BY_SEPARATOR = '\nCaused by: ';
-const $causeStack = Symbol('causeStack');
-
-// Match the section we appended, not marker-like text in an error message or
-// a replacement stack supplied by the caller. Do not re-read the cause's stack.
-function getCauseStackIndex(error, stack) {
-  const causeStack = utils.hasOwnProp(error, $causeStack) && error[$causeStack];
-
-  return causeStack && stack.endsWith(causeStack) ? stack.length - causeStack.length : -1;
-}
-
-/**
- * Append the stack of a wrapped error to `target.stack`.
- *
- * `cause` already exposes the original error for tooling that walks the standard
- * cause chain, but many error reporters read `stack` and nothing else. Inlining
- * the wrapped stack there means those reporters surface the underlying failure
- * instead of the axios frames that normalized it (see #6670).
- *
- * Every read is defensive: a custom `Error.prepareStackTrace` hook, a runtime
- * without stack support, or a replaced `stack` property can leave the value
- * missing, non-string, or read-only, and normalizing an error must not throw
- * because of that.
- *
- * @param {Error} target The AxiosError being built.
- * @param {Error} source The error being wrapped.
- *
- * @returns {void}
- */
-function appendCauseStack(target, source) {
-  try {
-    const sourceStack = source && source.stack;
-
-    if (typeof sourceStack !== 'string' || !sourceStack) {
-      return;
-    }
-
-    const targetStack = target.stack;
-
-    if (typeof targetStack !== 'string' || !targetStack) {
-      return;
-    }
-
-    // Each call to `from()` creates a fresh target. Re-wrapping includes the
-    // previous stack verbatim, adding one cause section per wrap.
-    const causeStack = CAUSED_BY_SEPARATOR + sourceStack;
-    target.stack = targetStack + causeStack;
-    Object.defineProperty(target, $causeStack, { __proto__: null, value: causeStack });
-  } catch (e) {
-    // Ignore failures from custom stack hooks or un-writable stack properties.
-  }
 }
 
 class AxiosError extends Error {
@@ -164029,10 +161911,6 @@ class AxiosError extends Error {
       configurable: true,
     });
     axiosError.name = error.name;
-
-    // Inline the wrapped stack for reporters that read only `stack`; the `cause`
-    // property above already covers cause-aware tooling.
-    appendCauseStack(axiosError, error);
 
     // Preserve status from the original error if not already set from response
     if (error.status != null && axiosError.status == null) {
@@ -164088,18 +161966,12 @@ class AxiosError extends Error {
     // existing serialization behavior unchanged.
     const config = this.config;
     const redactKeys = config && utils.hasOwnProp(config, 'redact') ? config.redact : undefined;
-    const replaceAgent = createAgentReplacer(config);
     const serializedConfig =
       utils.isArray(redactKeys) && redactKeys.length > 0
-        ? redactConfig(config, redactKeys, replaceAgent)
-        : utils.toJSONObject(config, replaceAgent);
+        ? redactConfig(config, redactKeys)
+        : utils.toJSONObject(config);
 
-    const serializeResponse =
-      config &&
-      utils.hasOwnProp(config, 'serializeErrorResponse') &&
-      config.serializeErrorResponse === true;
-
-    const json = {
+    return {
       // Standard
       message: this.message,
       name: this.name,
@@ -164116,23 +161988,6 @@ class AxiosError extends Error {
       code: this.code,
       status: this.status,
     };
-
-    if (serializeResponse) {
-      // Loggers call toJSON() while handling an error, so a response that
-      // cannot be read or snapshotted is left out instead of throwing.
-      let serializedResponse;
-      try {
-        const response = this.response;
-        serializedResponse = response ? serializeErrorResponse(response, redactKeys) : undefined;
-      } catch (err) {
-        serializedResponse = undefined;
-      }
-      if (serializedResponse !== undefined) {
-        json.response = serializedResponse;
-      }
-    }
-
-    return json;
   }
 }
 
@@ -164611,16 +162466,6 @@ function trimHandlers(handlers) {
   }
 }
 
-// Preserve the array-key coercion used before IDs were stored in a Map, without
-// treating null, empty strings, or noncanonical numeric strings as ID zero.
-function normalizeHandlerId(id) {
-  if (typeof id === 'string' && id !== '' && String(Number(id)) === id) {
-    return Number(id);
-  }
-
-  return id;
-}
-
 function syncHandlerEntries(manager, internals) {
   const handlers = manager.handlers;
   const length = countHandlers(handlers);
@@ -164668,13 +162513,8 @@ class InterceptorManager {
     const handler = {
       fulfilled,
       rejected,
-      // Options from a class or template object are read as usual; a value
-      // only inherited from Object.prototype is ignored.
-      synchronous:
-        options && utils.hasOwnInPrototypeChain(options, 'synchronous')
-          ? options.synchronous
-          : false,
-      runWhen: options && utils.hasOwnInPrototypeChain(options, 'runWhen') ? options.runWhen : null,
+      synchronous: options ? options.synchronous : false,
+      runWhen: options ? options.runWhen : null,
     };
     const internals = this[InterceptorManager_$internals];
 
@@ -164708,11 +162548,10 @@ class InterceptorManager {
 
     syncHandlerEntries(this, internals);
 
-    const handlerId = normalizeHandlerId(id);
-    const entry = internals.handlerEntries.get(handlerId);
+    const entry = internals.handlerEntries.get(id);
 
     if (entry) {
-      internals.handlerEntries.delete(handlerId);
+      internals.handlerEntries.delete(id);
 
       // Ignore IDs invalidated by clear or direct replacement of handlers.
       if (this.handlers[entry.index] !== entry.handler) {
@@ -164786,7 +162625,6 @@ class InterceptorManager {
   legacyInterceptorReqResOrdering: true,
   advertiseZstdAcceptEncoding: false,
   validateStatusUndefinedResolves: true,
-  encodeBasicAuthUsername: false,
 });
 
 ;// external "url"
@@ -164982,29 +162820,6 @@ function arrayToObject(arr) {
   return obj;
 }
 
-function normalizeArray(value) {
-  if (!utils.isArray(value)) return value;
-
-  const keys = Object.keys(value);
-  return keys.length !== value.length || keys.some((key, index) => key !== String(index))
-    ? arrayToObject(value)
-    : value;
-}
-
-function normalizeArrays(obj) {
-  const pending = [obj];
-  while (pending.length) {
-    const target = pending.pop();
-    Object.keys(target).forEach((key) => {
-      const value = (target[key] = normalizeArray(target[key]));
-      if (utils.isArray(value) || utils.isPlainObject(value)) {
-        pending.push(value);
-      }
-    });
-  }
-  return obj;
-}
-
 /**
  * It takes a FormData object and returns a JavaScript object
  *
@@ -165026,7 +162841,6 @@ function formDataToJSON(formData) {
 
     if (isLast) {
       if (utils.hasOwnProp(target, name)) {
-        target[name] = normalizeArray(target[name]);
         target[name] = utils.isArray(target[name])
           ? target[name].concat(value)
           : [target[name], value];
@@ -165057,7 +162871,7 @@ function formDataToJSON(formData) {
       buildPath(parsePropPath(name), value, obj, 0);
     });
 
-    return normalizeArrays(obj);
+    return obj;
   }
 
   return null;
@@ -165397,14 +163211,6 @@ function combineURLs(baseURL, relativeURL) {
     end--;
   }
 
-  if (end === 0) {
-    // A base made only of slashes points at the root of the current origin.
-    // Drop leading slashes, backslashes, tabs and newlines from the relative
-    // URL as well: URL parsers ignore tabs and newlines and treat '\\' as '/',
-    // so leaving them would turn the result into a protocol-relative URL.
-    return '/' + relativeURL.replace(/^[/\\\t\n\r]+/, '');
-  }
-
   return baseURL.slice(0, end) + '/' + relativeURL.replace(/^\/+/, '');
 }
 
@@ -165512,39 +163318,10 @@ function buildFullPath(baseURL, requestedURL, allowAbsoluteUrls, config) {
   return requestedURL;
 }
 
-;// ./node_modules/axios/lib/helpers/proxyFromEnv.js
+;// ./node_modules/proxy-from-env/index.js
 
 
-// Resolves the proxy for a URL from the standard proxy environment variables.
-// Adapted from proxy-from-env 2.1.0 (https://github.com/Rob--W/proxy-from-env).
-// A variable that is not set on process.env itself is ignored when
-// Object.prototype has a property of the same name. The port of a parsed URL
-// is also read as a decimal number.
-//
-// proxy-from-env is distributed under the MIT License:
-//
-// Copyright (C) 2016-2018 Rob Wu <rob@robwu.nl>
-//
-// Permission is hereby granted, free of charge, to any person obtaining a copy of
-// this software and associated documentation files (the "Software"), to deal in
-// the Software without restriction, including without limitation the rights to
-// use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
-// of the Software, and to permit persons to whom the Software is furnished to do
-// so, subject to the following conditions:
-//
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-//
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-// FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-// COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-// IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-// CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-const proxyFromEnv_hasOwnProperty = Object.prototype.hasOwnProperty;
-
-const DEFAULT_PORTS = {
+var DEFAULT_PORTS = {
   ftp: 21,
   gopher: 70,
   http: 80,
@@ -165553,123 +163330,97 @@ const DEFAULT_PORTS = {
   wss: 443,
 };
 
-function proxyFromEnv_parseUrl(urlString) {
+function proxy_from_env_parseUrl(urlString) {
   try {
     return new URL(urlString);
-  } catch (err) {
+  } catch {
     return null;
   }
 }
 
 /**
- * Read one environment variable without trusting Object.prototype.
- *
- * A name that is not set on process.env itself is ignored when Object.prototype
- * has a property of the same name. Any other name is read as usual, so an env
- * object that a test runner replaces or wraps keeps working.
- *
- * @param {string} name The exact name of the environment variable.
- * @returns {string|undefined} The value, or undefined when it must not be used.
+ * @param {string|object|URL} url - The URL as a string or URL instance, or a
+ *   compatible object (such as the result from legacy url.parse).
+ * @return {string} The URL of the proxy that should handle the request to the
+ *  given URL. If no proxy is set, this will be an empty string.
  */
-function readEnv(name) {
-  const env = process.env;
-
-  if (name in Object.prototype && !proxyFromEnv_hasOwnProperty.call(env, name)) {
-    return undefined;
+function getProxyForUrl(url) {
+  var parsedUrl = (typeof url === 'string' ? proxy_from_env_parseUrl(url) : url) || {};
+  var proto = parsedUrl.protocol;
+  var hostname = parsedUrl.host;
+  var port = parsedUrl.port;
+  if (typeof hostname !== 'string' || !hostname || typeof proto !== 'string') {
+    return '';  // Don't proxy URLs without a valid scheme or host.
   }
 
-  return env[name];
+  proto = proto.split(':', 1)[0];
+  // Stripping ports in this way instead of using parsedUrl.hostname to make
+  // sure that the brackets around IPv6 addresses are kept.
+  hostname = hostname.replace(/:\d*$/, '');
+  port = parseInt(port) || DEFAULT_PORTS[proto] || 0;
+  if (!shouldProxy(hostname, port)) {
+    return '';  // Don't proxy URLs that match NO_PROXY.
+  }
+
+  var proxy = getEnv(proto + '_proxy') || getEnv('all_proxy');
+  if (proxy && proxy.indexOf('://') === -1) {
+    // Missing scheme in proxy, default to the requested URL's scheme.
+    proxy = proto + '://' + proxy;
+  }
+  return proxy;
 }
 
 /**
- * Get the value of an environment variable, preferring the lower-case name.
+ * Determines whether a given URL should be proxied.
  *
- * @param {string} key The name of the environment variable.
- * @returns {string} The value, or an empty string when it is not set.
- */
-function getEnv(key) {
-  return readEnv(key.toLowerCase()) || readEnv(key.toUpperCase()) || '';
-}
-
-/**
- * Determine whether a request to the given host and port should be proxied,
- * according to no_proxy.
- *
- * @param {string} hostname The host of the URL, with IPv6 brackets kept.
- * @param {number} port The effective port of the URL.
- * @returns {boolean} Whether the request should be proxied.
+ * @param {string} hostname - The host name of the URL.
+ * @param {number} port - The effective port of the URL.
+ * @returns {boolean} Whether the given URL should be proxied.
+ * @private
  */
 function shouldProxy(hostname, port) {
-  const noProxy = getEnv('no_proxy').toLowerCase();
-
-  if (!noProxy) {
-    return true;
+  var NO_PROXY = getEnv('no_proxy').toLowerCase();
+  if (!NO_PROXY) {
+    return true;  // Always proxy if NO_PROXY is not set.
+  }
+  if (NO_PROXY === '*') {
+    return false;  // Never proxy if wildcard is set.
   }
 
-  if (noProxy === '*') {
-    return false;
-  }
-
-  return noProxy.split(/[,\s]/).every((entry) => {
-    if (!entry) {
-      return true;
+  return NO_PROXY.split(/[,\s]/).every(function(proxy) {
+    if (!proxy) {
+      return true;  // Skip zero-length hosts.
+    }
+    var parsedProxy = proxy.match(/^(.+):(\d+)$/);
+    var parsedProxyHostname = parsedProxy ? parsedProxy[1] : proxy;
+    var parsedProxyPort = parsedProxy ? parseInt(parsedProxy[2]) : 0;
+    if (parsedProxyPort && parsedProxyPort !== port) {
+      return true;  // Skip if ports don't match.
     }
 
-    const parsedEntry = entry.match(/^(.+):(\d+)$/);
-    let entryHostname = parsedEntry ? parsedEntry[1] : entry;
-    const entryPort = parsedEntry ? parseInt(parsedEntry[2], 10) : 0;
-
-    if (entryPort && entryPort !== port) {
-      return true;
+    if (!/^[.*]/.test(parsedProxyHostname)) {
+      // No wildcards, so stop proxying if there is an exact match.
+      return hostname !== parsedProxyHostname;
     }
 
-    if (!/^[.*]/.test(entryHostname)) {
-      return hostname !== entryHostname;
+    if (parsedProxyHostname.charAt(0) === '*') {
+      // Remove leading wildcard.
+      parsedProxyHostname = parsedProxyHostname.slice(1);
     }
-
-    if (entryHostname.charAt(0) === '*') {
-      entryHostname = entryHostname.slice(1);
-    }
-
-    return !hostname.endsWith(entryHostname);
+    // Stop proxying if the hostname ends with the no_proxy host.
+    return !hostname.endsWith(parsedProxyHostname);
   });
 }
 
 /**
- * Get the proxy URL that should handle a request to the given URL.
+ * Get the value for an environment variable.
  *
- * @param {string|URL|Object} url The request URL, a URL instance, or a
- *   compatible object such as the result of url.parse.
- * @returns {string} The proxy URL, or an empty string when no proxy applies.
+ * @param {string} key - The name of the environment variable.
+ * @return {string} The value of the environment variable.
+ * @private
  */
-function getProxyForUrl(url) {
-  const parsedUrl = (typeof url === 'string' ? proxyFromEnv_parseUrl(url) : url) || {};
-  let proto = parsedUrl.protocol;
-  let hostname = parsedUrl.host;
-  let port = parsedUrl.port;
-
-  if (typeof hostname !== 'string' || !hostname || typeof proto !== 'string') {
-    return '';
-  }
-
-  proto = proto.split(':', 1)[0];
-  // Strip the port this way rather than using parsedUrl.hostname so the
-  // brackets around IPv6 addresses are kept.
-  hostname = hostname.replace(/:\d*$/, '');
-  port = parseInt(port, 10) || DEFAULT_PORTS[proto] || 0;
-
-  if (!shouldProxy(hostname, port)) {
-    return '';
-  }
-
-  let proxy = getEnv(proto + '_proxy') || getEnv('all_proxy');
-
-  if (proxy && proxy.indexOf('://') === -1) {
-    // No scheme in the proxy value: default to the request URL's scheme.
-    proxy = proto + '://' + proxy;
-  }
-
-  return proxy;
+function getEnv(key) {
+  return process.env[key.toLowerCase()] || process.env[key.toUpperCase()] || '';
 }
 
 // EXTERNAL MODULE: ./node_modules/https-proxy-agent/dist/index.js
@@ -165683,13 +163434,13 @@ var follow_redirects = __nccwpck_require__(1573);
 ;// external "zlib"
 
 ;// ./node_modules/axios/lib/env/data.js
-const data_VERSION = "1.23.0";
+const data_VERSION = "1.20.0";
 ;// ./node_modules/axios/lib/helpers/parseProtocol.js
 
 
 function parseProtocol(url) {
   const match = /^([-+\w]{1,25}):(?:\/\/)?/.exec(url);
-  return (match && match[1].toLowerCase()) || '';
+  return (match && match[1]) || '';
 }
 
 ;// ./node_modules/axios/lib/helpers/fromDataURI.js
@@ -165701,10 +163452,7 @@ function parseProtocol(url) {
 
 // RFC 2397: data:[<mediatype>][;base64],<data>
 // mediatype = type/subtype followed by optional ;name=value parameters
-// The `i` flag makes the `;base64` token case-insensitive, matching the WHATWG
-// URL/Fetch data URL processor (and therefore the fetch adapter and browsers).
-// The remaining character classes do not depend on letter case.
-const DATA_URL_PATTERN = /^([^,;/]+\/[^,;/]+)?((?:;[^,;=]+=[^,;]+)*)(;base64)?,([\s\S]*)$/i;
+const DATA_URL_PATTERN = /^([^,;/]+\/[^,;/]+)?((?:;[^,;=]+=[^,;]+)*)(;base64)?,([\s\S]*)$/;
 
 /**
  * Parse data uri to a Buffer or Blob
@@ -165749,10 +163497,7 @@ function fromDataURI(uri, asBlob, options) {
 
     const buffer =
       encoding === 'base64'
-        ? Buffer.from(
-            body.replace(/%([\da-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16))),
-            'base64'
-          )
+        ? Buffer.from(body, 'base64')
         : Buffer.from(decodeURIComponent(body), encoding);
 
     if (asBlob) {
@@ -165872,14 +163617,10 @@ class AxiosTransformStream extends __WEBPACK_EXTERNAL_MODULE_stream_default__.Tr
 
     const divider = 1000 / timeWindow;
     const bytesThreshold = maxRate / divider;
-    let minChunkSize =
+    const minChunkSize =
       internals.minChunkSize !== false
         ? Math.max(internals.minChunkSize, bytesThreshold * 0.01)
         : 0;
-
-    if (maxRate) {
-      minChunkSize = Math.min(bytesThreshold, minChunkSize);
-    }
 
     const pushChunk = (_chunk, _callback) => {
       const bytes = Buffer.byteLength(_chunk);
@@ -165899,9 +163640,6 @@ class AxiosTransformStream extends __WEBPACK_EXTERNAL_MODULE_stream_default__.Tr
     };
 
     const transformChunk = (_chunk, _callback) => {
-      if (this.destroyed) {
-        return _callback();
-      }
       const chunkSize = Buffer.byteLength(_chunk);
       let chunkRemainder = null;
       let maxChunkSize = readableHighWaterMark;
@@ -165930,9 +163668,7 @@ class AxiosTransformStream extends __WEBPACK_EXTERNAL_MODULE_stream_default__.Tr
         }
 
         if (bytesLeft < maxChunkSize) {
-          // A buffer boundary must consume at least one byte. Carry any
-          // fractional allowance forward in the next accounting window.
-          maxChunkSize = Math.max(1, Math.floor(bytesLeft));
+          maxChunkSize = bytesLeft;
         }
       }
 
@@ -166232,7 +163968,7 @@ class Http2Sessions {
         }
 
         stream.once('close', () => {
-          if (!--streamsCount && !removed) {
+          if (!--streamsCount) {
             timer = setTimeout(() => {
               timer = null;
               removeSession();
@@ -166246,7 +163982,6 @@ class Http2Sessions {
 
     session.once('close', removeSession);
     session.once('error', removeSession);
-    session.once('goaway', removeSession);
 
     let entry = [session, options];
 
@@ -166281,9 +164016,6 @@ const callbackify = (fn, reducer) => {
 /* harmony default export */ const helpers_callbackify = (callbackify);
 
 ;// ./node_modules/axios/lib/helpers/shouldBypassProxy.js
-
-
-
 const LOOPBACK_HOSTNAMES = new Set(['localhost', '0.0.0.0']);
 
 const trimTrailingDots = (value) => {
@@ -166605,20 +164337,7 @@ const normalizeNoProxyHost = (hostname) => {
     hostname = hostname.slice(1, -1);
   }
 
-  let trimmed = trimTrailingDots(hostname);
-  if (trimmed.indexOf(':') !== -1) {
-    try {
-      trimmed = new URL('http://[' + trimmed + ']/').hostname.slice(1, -1);
-    } catch (_err) {
-      return trimmed;
-    }
-  } else if (/[\u0080-\uffff]/.test(trimmed)) {
-    const prefix = /^[*.]+/.exec(trimmed);
-    const start = prefix ? prefix[0] : '';
-    const ascii = __WEBPACK_EXTERNAL_MODULE_url_domainToASCII__(trimmed.slice(start.length));
-    if (!ascii) return '';
-    trimmed = start + trimTrailingDots(ascii);
-  }
+  const trimmed = trimTrailingDots(hostname);
 
   // IPv4 shorthand/octal/hex → dotted-decimal; helper is a no-op for inputs
   // containing ':' (IPv6 and IPv4-mapped IPv6) so we fall through to unmap.
@@ -166743,7 +164462,7 @@ function shouldBypassProxy(location) {
     return false;
   }
 
-  const noProxy = getEnv('no_proxy').toLowerCase();
+  const noProxy = (process.env.no_proxy || process.env.NO_PROXY || '').toLowerCase();
 
   if (!noProxy) {
     return false;
@@ -166968,7 +164687,7 @@ const asyncDecorator =
  * Estimate data: URL byte lengths *without* allocating large buffers.
  * - Fetch percent-decodes a base64 body before decoding it.
  * - Node's Buffer.from(body, 'base64') sizes its backing allocation from the
- *   percent-decoded body, including ignored characters and content after padding.
+ *   raw body, including ignored characters and content after padding.
  * - Non-base64 data is percent-decoded and then encoded as UTF-8.
  */
 const isHexDigit = (charCode) =>
@@ -167016,31 +164735,6 @@ const estimateBase64BufferAllocation = (body) => {
   return Math.floor(((len - padding) * 3) / 4);
 };
 
-const estimatePercentDecodedBase64BufferAllocation = (body) => {
-  // Ordinary Base64 needs only its length and trailing padding.
-  if (body.indexOf('%') === -1) {
-    return estimateBase64BufferAllocation(body);
-  }
-
-  let length = 0;
-  let previous = 0;
-  let last = 0;
-
-  for (let i = 0, len = body.length; i < len; i++) {
-    let code = body.charCodeAt(i);
-    if (code === 37 /* '%' */ && isPercentEncodedByte(body, i, len)) {
-      code = hexValue(body.charCodeAt(i + 1)) * 16 + hexValue(body.charCodeAt(i + 2));
-      i += 2;
-    }
-    length++;
-    previous = last;
-    last = code;
-  }
-
-  const padding = last === 61 ? (previous === 61 ? 2 : 1) : 0;
-  return Math.floor(((length - padding) * 3) / 4);
-};
-
 const estimatePercentDecodedBase64Bytes = (body) => {
   const len = body.length;
   let significant = 0;
@@ -167086,16 +164780,16 @@ const estimatePercentDecodedBase64Bytes = (body) => {
   return base64Bytes(significant);
 };
 
-const estimateDataURLBytes = (url, estimateBase64, base64Pattern) => {
+const estimateDataURLBytes = (url, estimateBase64) => {
   if (!url || typeof url !== 'string') return 0;
-  if (!/^data:/i.test(url)) return 0;
+  if (!url.startsWith('data:')) return 0;
 
   const comma = url.indexOf(',');
   if (comma < 0) return 0;
 
   const meta = url.slice(5, comma);
   const body = url.slice(comma + 1);
-  const isBase64 = base64Pattern.test(meta);
+  const isBase64 = /;base64/i.test(meta);
 
   if (isBase64) {
     return estimateBase64(body);
@@ -167142,24 +164836,21 @@ function estimateDataURLDecodedBytes(url) {
 
   return estimateDataURLBytes(
     fragmentIndex === -1 ? url : url.slice(0, fragmentIndex),
-    estimatePercentDecodedBase64Bytes,
-    /; *base64[\t\n\f\r ]*$/i
+    estimatePercentDecodedBase64Bytes
   );
 }
 
 /**
- * Estimate the Buffer backing allocation used after Node's percent-decoding step.
+ * Estimate the Buffer backing allocation used by Node's raw base64 decoder.
  *
  * @param {string} url
  * @returns {number}
  */
 function estimateDataURLBufferAllocation(url) {
-  // Match fromDataURI's case-insensitive protocol and encoding suffix.
-  return estimateDataURLBytes(url, estimatePercentDecodedBase64BufferAllocation, /;base64$/i);
+  return estimateDataURLBytes(url, estimateBase64BufferAllocation);
 }
 
 ;// ./node_modules/axios/lib/adapters/http.js
-
 
 
 
@@ -167224,17 +164915,6 @@ const http_isHttps = /https:?/;
 // the request currently owning that socket across keep-alive reuse (issue #10780).
 const kAxiosSocketListener = Symbol('axios.http.socketListener');
 const kAxiosCurrentReq = Symbol('axios.http.currentReq');
-const kAxiosDestroyCleanup = Symbol('axios.http.destroyCleanup');
-
-// Releases socket ownership when a keep-alive agent takes the socket back. The
-// request's 'close' listener does this too, but follow-redirects does not emit
-// 'close' after a successful response, so without this a pooled socket would
-// keep the finished request (and everything it references) reachable until the
-// socket is reused or closed. A request that reuses the socket only receives
-// its 'socket' event on a later tick, so this never clears the next owner.
-function releaseSocketOwner() {
-  this[kAxiosCurrentReq] = null;
-}
 
 // A shared listener avoids retaining an adapter context for the lifetime of a
 // pooled socket. EventEmitter invokes listeners with `this` set to the emitter.
@@ -167256,18 +164936,6 @@ const kAxiosInstalledTunnel = Symbol('axios.http.installedTunnel');
 // so unbounded growth is not a concern in practice.
 const tunnelingAgentCache = new Map();
 const tunnelingAgentCacheUser = new WeakMap();
-const directAgents = new WeakMap();
-const directAgentHooks = ['createConnection', 'getName'];
-const nativeAgentPoolHooks = [
-  'addRequest',
-  'createSocket',
-  'removeSocket',
-  'keepSocketAlive',
-  'reuseSocket',
-  '_getSession',
-  '_cacheSession',
-  '_evictSession',
-];
 // Minimum minor versions where Node's HTTP Agent supports native proxyEnv
 // handling. Checking the selected agent below also covers startup modes such
 // as NODE_OPTIONS=--use-env-proxy and --no-use-env-proxy precedence.
@@ -167314,123 +164982,6 @@ function getProxyEnvAgent(options, configHttpAgent, configHttpsAgent) {
     : configHttpAgent || __WEBPACK_EXTERNAL_MODULE_http_default__.globalAgent;
 }
 
-function getDirectAgent(configuredAgent, transport) {
-  if (
-    !process.allowedNodeEnvironmentFlags ||
-    !process.allowedNodeEnvironmentFlags.has('--use-env-proxy')
-  ) {
-    return configuredAgent;
-  }
-
-  const agent = configuredAgent || transport.globalAgent;
-  const options = agent && agent.options;
-  if (
-    !(agent instanceof transport.Agent) ||
-    agent.protocol !== transport.globalAgent.protocol ||
-    !options ||
-    !utils.hasOwnProp(options, 'proxyEnv') ||
-    typeof options.proxyEnv !== 'object' ||
-    options.proxyEnv === null
-  ) {
-    return configuredAgent;
-  }
-
-  // These hooks own pool queues or TLS session state. Neither binding them to
-  // the source agent nor copying them without subclass state preserves their
-  // behavior on a separate direct pool.
-  for (const hook of nativeAgentPoolHooks) {
-    if (
-      utils.isFunction(transport.Agent.prototype[hook]) &&
-      agent[hook] !== transport.Agent.prototype[hook]
-    ) {
-      throw new core_AxiosError(
-        'proxy: false cannot adapt an agent overriding ' +
-          hook +
-          '; use an agent constructed without proxyEnv',
-        core_AxiosError.ERR_BAD_OPTION_VALUE
-      );
-    }
-  }
-
-  // Node snapshots proxyEnv when constructing the agent. Keep this check
-  // conservative even when the caller later removes protocol-specific entries.
-  let direct = directAgents.get(agent);
-  if (!direct) {
-    direct = new transport.Agent({ ...options, proxyEnv: undefined });
-
-    // Agent.destroy() does not emit an event. Keep the associated pool under
-    // the configured agent's lifetime, including agents reused after destroy().
-    const destroy = agent.destroy;
-    agent.destroy = function destroyWithDirectAgent() {
-      try {
-        return destroy.apply(this, arguments);
-      } finally {
-        direct.destroy();
-      }
-    };
-    directAgents.set(agent, direct);
-  }
-
-  // Connections and pool keys do not own the direct pool's queues. Preserve
-  // their configured receiver and refresh hooks that change between requests.
-  for (const hook of directAgentHooks) {
-    direct[hook] =
-      agent[hook] === transport.Agent.prototype[hook]
-        ? transport.Agent.prototype[hook]
-        : bind_bind(agent[hook], agent);
-  }
-  return direct;
-}
-
-// Windows named pipes and Linux abstract sockets (leading NUL byte) are not
-// filesystem paths, so they are compared and connected to as given.
-function isNonFileSocketPath(socketPath) {
-  return /^\\\\[.?]\\pipe\\/i.test(socketPath) || socketPath.charAt(0) === '\0';
-}
-
-function normalizeSocketPath(socketPath) {
-  return isNonFileSocketPath(socketPath) ? socketPath : __WEBPACK_EXTERNAL_MODULE_path_resolve__(socketPath);
-}
-
-// The longest socket path every supported platform accepts: sun_path is 104
-// bytes on macOS and the BSDs and 108 on Linux, including the trailing NUL.
-const MAX_SOCKET_PATH_BYTES = 103;
-
-// The path to connect to when an allowlist is in use. `..` is collapsed
-// lexically, as the allowlist check does, so the path that is connected is the
-// path that was checked.
-//
-// The absolute path is used whenever it fits, so the target does not depend on
-// the working directory when the connection opens (an Agent can open it later,
-// after a process.chdir()). Only when the absolute path is too long is the
-// shorter path relative to the working directory used. Either way the result
-// is never longer than the absolute path, because some Node versions silently
-// truncate a socket path that is too long and would connect to a prefix of it.
-function getConnectSocketPath(socketPath) {
-  if (isNonFileSocketPath(socketPath)) {
-    return socketPath;
-  }
-
-  const resolved = __WEBPACK_EXTERNAL_MODULE_path_resolve__(socketPath);
-
-  if (__WEBPACK_EXTERNAL_MODULE_path_isAbsolute__(socketPath) || Buffer.byteLength(resolved) <= MAX_SOCKET_PATH_BYTES) {
-    return resolved;
-  }
-
-  const relative = __WEBPACK_EXTERNAL_MODULE_path_relative__(process.cwd(), resolved) || '.';
-
-  return Buffer.byteLength(relative) < Buffer.byteLength(resolved) ? relative : resolved;
-}
-
-function setDirectAgent(options, configHttpAgent, configHttpsAgent) {
-  const secure = http_isHttps.test(options.protocol);
-  const agent = getDirectAgent(secure ? configHttpsAgent : configHttpAgent, secure ? __WEBPACK_EXTERNAL_MODULE_https_default__ : __WEBPACK_EXTERNAL_MODULE_http_default__);
-  options.agent = agent;
-  if (options.agents) {
-    options.agents[secure ? 'https' : 'http'] = agent;
-  }
-}
-
 function getTunnelingAgent(agentOptions, userHttpsAgent) {
   const key =
     agentOptions.protocol +
@@ -167446,24 +164997,22 @@ function getTunnelingAgent(agentOptions, userHttpsAgent) {
     : tunnelingAgentCache;
   let agent = cache.get(key);
   if (agent) return agent;
-  // Preserve per-request TLS options for the proxy connection, with our proxy
-  // fields taking precedence. Global-agent options belong only to the origin
-  // TLS upgrade in the callback below.
+  // Forward the user's TLS options (custom CA, rejectUnauthorized, client cert,
+  // etc.) into the tunneling agent so they apply to the origin TLS upgrade
+  // performed after CONNECT. Our proxy fields take precedence on conflict.
   const merged =
     userHttpsAgent && userHttpsAgent.options
       ? { ...userHttpsAgent.options, ...agentOptions }
       : agentOptions;
   agent = new https_proxy_agent_dist(merged);
-  const callback = agent.callback;
-  agent.callback = function axiosTunnelingAgentCallback(req, opts) {
-    // Without a proxy the origin TLS connection would be made by https.globalAgent,
-    // so its options have to reach the tunneled origin too. Resolved per request
-    // because the tunneling agent outlives any one of them.
-    const originTLSAgent = userHttpsAgent || __WEBPACK_EXTERNAL_MODULE_https_default__.globalAgent;
-    const originTLSOptions = originTLSAgent && originTLSAgent.options;
-    // HttpsProxyAgent v5 reads callback opts for the post-CONNECT origin TLS upgrade.
-    return callback.call(this, req, { ...originTLSOptions, ...opts });
-  };
+  if (userHttpsAgent && userHttpsAgent.options) {
+    const originTLSOptions = { ...userHttpsAgent.options };
+    const callback = agent.callback;
+    agent.callback = function axiosTunnelingAgentCallback(req, opts) {
+      // HttpsProxyAgent v5 reads callback opts for the post-CONNECT origin TLS upgrade.
+      return callback.call(this, req, { ...originTLSOptions, ...opts });
+    };
+  }
   agent[kAxiosInstalledTunnel] = true;
   cache.set(key, agent);
   return agent;
@@ -167497,53 +165046,6 @@ const flushOnFinish = (stream, [throttled, flush]) => {
 
 const http2Sessions = new helpers_Http2Sessions();
 
-// Options that follow-redirects reads but axios does not always set.
-// follow-redirects copies the request options into a plain object, so any of
-// these left unset would be read from Object.prototype. hostname and port are
-// only unset for socketPath requests, and sensitiveHeaders only with a custom
-// transport. Checked against follow-redirects 1.16.3; a later release that
-// reads more options needs them added here.
-const REDIRECT_OPTION_KEYS = [
-  'host',
-  'hostname',
-  'port',
-  'pathname',
-  'search',
-  'hash',
-  'query',
-  'slashes',
-  'followRedirects',
-  'trackRedirects',
-  'sensitiveHeaders',
-];
-
-// follow-redirects reads these when a response arrives rather than when the
-// request starts, so they are pinned even when nothing is inherited yet.
-const RESPONSE_OPTION_KEYS = new Set(['followRedirects', 'trackRedirects']);
-
-/**
- * Give the options follow-redirects reads an own value whenever one would
- * otherwise be inherited. dispatchBeforeRedirect also resets host, auth and
- * query on each redirect hop. Other keys that are not inherited are left
- * unset, so the options passed to the transport do not change otherwise.
- *
- * The check is against Object.prototype rather than `key in options`: the
- * initial options object has a null prototype, and follow-redirects copies it
- * into a plain object that inherits from Object.prototype.
- *
- * @param {Object<string, any>} options
- */
-function setRedirectDefaults(options) {
-  REDIRECT_OPTION_KEYS.forEach((key) => {
-    if (utils.hasOwnProp(options, key)) {
-      return;
-    }
-    if (key in Object.prototype || RESPONSE_OPTION_KEYS.has(key)) {
-      options[key] = undefined;
-    }
-  });
-}
-
 /**
  * If the proxy, auth, sensitive header, or config beforeRedirects functions are defined,
  * call them with the options object.
@@ -167553,14 +165055,6 @@ function setRedirectDefaults(options) {
  * @returns {Object<string, any>}
  */
 function dispatchBeforeRedirect(options, responseDetails, requestDetails) {
-  // follow-redirects copies auth and query from a WHATWG URL, which has
-  // neither, so both would otherwise be read from Object.prototype. Own Basic
-  // credentials are restored on same-origin hops by beforeRedirects.auth.
-  options.auth = undefined;
-  options.query = undefined;
-  if (!isSameOriginRedirect(options, requestDetails)) {
-    stripMatchingHeaders(options.headers, new Set(['authorization', 'cookie']));
-  }
   if (options.beforeRedirects.proxy) {
     options.beforeRedirects.proxy(options);
   }
@@ -167570,20 +165064,9 @@ function dispatchBeforeRedirect(options, responseDetails, requestDetails) {
   if (options.beforeRedirects.sensitiveHeaders) {
     options.beforeRedirects.sensitiveHeaders(options, requestDetails);
   }
-  if (options.beforeRedirects.direct) {
-    options.beforeRedirects.direct(options);
-  }
   if (options.beforeRedirects.config) {
     options.beforeRedirects.config(options, responseDetails, requestDetails);
   }
-  // follow-redirects deletes a truthy host after this hook returns, which
-  // would let the next hop read host from Object.prototype. Fold it into
-  // hostname the same way follow-redirects does, but keep an own value.
-  if (options.host && !options.hostname) {
-    options.hostname = options.host;
-  }
-  options.host = undefined;
-  setRedirectDefaults(options);
 }
 
 function stripMatchingHeaders(headers, sensitiveSet) {
@@ -167657,14 +165140,6 @@ function setProxy(
   // (which won't carry the marker) is left alone.
   if (isRedirect && options.agent && options.agent[kAxiosInstalledTunnel]) {
     options.agent = undefined;
-  }
-  if (
-    isRedirect &&
-    options.agents &&
-    options.agents.https &&
-    options.agents.https[kAxiosInstalledTunnel]
-  ) {
-    options.agents.https = configHttpsAgent;
   }
   if (proxy) {
     // Read proxy fields without traversing the prototype chain. URL instances expose
@@ -167803,7 +165278,8 @@ function setProxy(
   };
 
   return Boolean(
-    proxy || (configProxy !== false && allowEnvProxy && isNodeEnvProxyEnabled(proxyEnvAgent))
+    proxy ||
+      (configProxy !== false && allowEnvProxy && isNodeEnvProxyEnabled(proxyEnvAgent))
   );
 }
 
@@ -167953,9 +165429,9 @@ const http2Transport = {
       if (httpVersion === undefined) httpVersion = 1;
       const rawHttpVersion = httpVersion;
       let http2Options = own('http2Options');
-      const configProxy = own('proxy');
       const httpAgent = own('httpAgent');
       const httpsAgent = own('httpsAgent');
+      const configProxy = own('proxy');
       const responseType = own('responseType');
       const responseEncoding = own('responseEncoding');
       const socketPath = own('socketPath');
@@ -168021,7 +165497,8 @@ const http2Transport = {
         }
       }
 
-      function createTimeoutError(configTimeout = own('timeout')) {
+      function createTimeoutError() {
+        const configTimeout = own('timeout');
         let timeoutErrorMessage = configTimeout
           ? 'timeout of ' + configTimeout + 'ms exceeded'
           : 'timeout exceeded';
@@ -168131,20 +165608,6 @@ const http2Transport = {
           });
         } catch (err) {
           throw core_AxiosError.from(err, core_AxiosError.ERR_BAD_REQUEST, config);
-        }
-
-        // Check bytes before converting the result to text or a stream.
-        if (
-          maxContentLength > -1 &&
-          (responseType === 'blob' ? convertedData.size : convertedData.length) > maxContentLength
-        ) {
-          return reject(
-            new core_AxiosError(
-              'maxContentLength size of ' + maxContentLength + ' exceeded',
-              core_AxiosError.ERR_BAD_RESPONSE,
-              config
-            )
-          );
         }
 
         if (responseType === 'text') {
@@ -168260,6 +165723,34 @@ const http2Transport = {
         maxUploadRate = maxDownloadRate = maxRate;
       }
 
+      if (data && (onUploadProgress || maxUploadRate)) {
+        if (!utils.isStream(data)) {
+          data = __WEBPACK_EXTERNAL_MODULE_stream_default__.Readable.from(data, { objectMode: false });
+        }
+
+        data = __WEBPACK_EXTERNAL_MODULE_stream_default__.pipeline(
+          [
+            data,
+            new helpers_AxiosTransformStream({
+              maxRate: utils.toFiniteNumber(maxUploadRate),
+            }),
+          ],
+          utils.noop
+        );
+
+        onUploadProgress &&
+          data.on(
+            'progress',
+            flushOnFinish(
+              data,
+              progressEventDecorator(
+                contentLength,
+                progressEventReducer(asyncDecorator(onUploadProgress, scheduleProgress), false, 3)
+              )
+            )
+          );
+      }
+
       // HTTP basic authentication
       let auth = undefined;
       const configAuth = own('auth');
@@ -168335,18 +165826,15 @@ const http2Transport = {
           );
         }
 
-        let connectSocketPath = socketPath;
         const allowedSocketPaths = own('allowedSocketPaths');
         if (allowedSocketPaths != null) {
           const allowed = Array.isArray(allowedSocketPaths)
             ? allowedSocketPaths
             : [allowedSocketPaths];
 
-          // Check the path that will be connected, so the two cannot disagree.
-          connectSocketPath = getConnectSocketPath(socketPath);
-          const normalizedSocket = normalizeSocketPath(connectSocketPath);
+          const resolvedSocket = __WEBPACK_EXTERNAL_MODULE_path_resolve__(socketPath);
           const isAllowed = allowed.some(
-            (entry) => typeof entry === 'string' && normalizeSocketPath(entry) === normalizedSocket
+            (entry) => typeof entry === 'string' && __WEBPACK_EXTERNAL_MODULE_path_resolve__(entry) === resolvedSocket
           );
 
           if (!isAllowed) {
@@ -168360,15 +165848,8 @@ const http2Transport = {
           }
         }
 
-        options.socketPath = connectSocketPath;
+        options.socketPath = socketPath;
       } else {
-        // Node 14 and older copy the request options into a plain object in
-        // Agent#addRequest and read socketPath from that copy, so an inherited
-        // value would turn this into a socket request. Only set when one is
-        // inherited, so the options passed on do not change otherwise.
-        if ('socketPath' in Object.prototype) {
-          options.socketPath = undefined;
-        }
         options.hostname = parsed.hostname.startsWith('[')
           ? parsed.hostname.slice(1, -1)
           : parsed.hostname;
@@ -168388,16 +165869,15 @@ const http2Transport = {
       }
       let transport;
       let isNativeTransport = false;
-      let isFollowRedirectsTransport = false;
+      // True only for the follow-redirects transport, which applies
+      // options.maxBodyLength itself. Every other transport (http2, native
+      // http/https, a user-supplied custom transport) needs the explicit
+      // byte-counting pipeline below to enforce maxBodyLength on streamed uploads.
+      let transportEnforcesMaxBodyLength = false;
       const isHttpsRequest = http_isHttps.test(options.protocol);
       // Don't clobber a CONNECT-tunneling agent installed by setProxy() for an
       // HTTPS target.
-      if (!isHttp2 && configProxy === false) {
-        setDirectAgent(options, httpAgent, httpsAgent);
-        options.beforeRedirects.direct = (redirectOptions) => {
-          setDirectAgent(redirectOptions, httpAgent, httpsAgent);
-        };
-      } else if (options.agent == null) {
+      if (options.agent == null) {
         options.agent = isHttpsRequest ? httpsAgent : httpAgent;
       }
 
@@ -168416,13 +165896,12 @@ const http2Transport = {
       } else {
         const configTransport = own('transport');
         if (configTransport) {
-          // A custom transport may be follow-redirects itself.
-          setRedirectDefaults(options);
           transport = configTransport;
         } else if (maxRedirects === 0) {
           transport = isHttpsRequest ? __WEBPACK_EXTERNAL_MODULE_https_default__ : __WEBPACK_EXTERNAL_MODULE_http_default__;
           isNativeTransport = true;
         } else {
+          transportEnforcesMaxBodyLength = true;
           options.sensitiveHeaders = [];
           if (maxRedirects) {
             options.maxRedirects = maxRedirects;
@@ -168487,9 +165966,7 @@ const http2Transport = {
               };
             }
           }
-          setRedirectDefaults(options);
           transport = isHttpsRequest ? httpsFollow : httpFollow;
-          isFollowRedirectsTransport = true;
         }
       }
 
@@ -168507,57 +165984,6 @@ const http2Transport = {
       // through Node's internal options copy
       options.insecureHTTPParser = Boolean(own('insecureHTTPParser'));
 
-      // Read and convert the timeout once, so the value checked here is the value applied and
-      // reported below, and fail a negative timeout (for example from a deadline that has
-      // already passed) as an elapsed timeout before connecting. Passed through, Node would
-      // throw a RangeError that follow-redirects raises outside this promise. It runs after the
-      // other config checks so their errors win, and data: URLs above never apply a timeout.
-      // parseFloat also treats fractions such as -0.5 as elapsed (parseInt yields -0, which
-      // disables the timeout on the native transport), and parseInt catches strings such as
-      // '-1e-324' that parseFloat reads as -0.
-      const rawTimeout = own('timeout');
-      let timeoutString;
-      let parsedTimeout;
-
-      if (rawTimeout) {
-        timeoutString = `${rawTimeout}`;
-        parsedTimeout = parseInt(timeoutString, 10);
-
-        if (parseFloat(timeoutString) < 0 || parsedTimeout < 0) {
-          return reject(createTimeoutError(timeoutString));
-        }
-      }
-
-      // Start the upload pipeline only once the request goes ahead, so a config rejected above
-      // never starts reading the body.
-      if (data && (onUploadProgress || maxUploadRate)) {
-        if (!utils.isStream(data)) {
-          data = __WEBPACK_EXTERNAL_MODULE_stream_default__.Readable.from(data, { objectMode: false });
-        }
-
-        data = __WEBPACK_EXTERNAL_MODULE_stream_default__.pipeline(
-          [
-            data,
-            new helpers_AxiosTransformStream({
-              maxRate: utils.toFiniteNumber(maxUploadRate),
-            }),
-          ],
-          utils.noop
-        );
-
-        onUploadProgress &&
-          data.on(
-            'progress',
-            flushOnFinish(
-              data,
-              progressEventDecorator(
-                contentLength,
-                progressEventReducer(asyncDecorator(onUploadProgress, scheduleProgress), false, 3)
-              )
-            )
-          );
-      }
-
       // Create the request
       req = transport.request(options, function handleResponse(res) {
         clearConnectPhaseTimer();
@@ -168565,43 +165991,6 @@ const http2Transport = {
         if (req.destroyed) return;
 
         const streams = [res];
-
-        // follow-redirects clears the request-level timeout once the response
-        // headers arrive, but leaves a socket timeout that destroys the socket
-        // without reporting the configured timeout (see #11533). Attach a
-        // timeout listener to the response socket so a stalled body rejects
-        // with ECONNABORTED/ETIMEDOUT instead of "stream has been aborted". For
-        // a streamed response the promise has already resolved, so the abort
-        // listener below destroys the response stream with the timeout error.
-        //
-        // This works because follow-redirects' timeout listener calls
-        // socket.destroy(), which defers the socket's 'close', and so the
-        // response's 'aborted' event, to a later tick. The timeout error
-        // therefore settles the request first, whichever listener runs first.
-        // Recheck this when upgrading follow-redirects.
-        //
-        // Once the whole body has arrived, the server is no longer stalling:
-        // a consumer that reads the body slowly (a late-read stream, or
-        // maxRate throttling) must not be timed out, so the listener ignores
-        // a timeout after res.complete is set.
-        //
-        // The listener is removed once the response finishes rather than on
-        // 'close' alone: on Node.js 12 a keep-alive response does not emit
-        // 'close' before the socket is reused, which would leave a stale
-        // listener on the pooled socket for every reuse.
-        if (isFollowRedirectsTransport && rawTimeout && res.socket) {
-          const responseSocket = res.socket;
-          const onResponseTimeout = function onResponseTimeout() {
-            if (res.complete) return;
-            abort(createTimeoutError(timeoutString));
-          };
-
-          responseSocket.once('timeout', onResponseTimeout);
-          const offResponseFinished = __WEBPACK_EXTERNAL_MODULE_stream_default__.finished(res, () => {
-            offResponseFinished();
-            responseSocket.removeListener('timeout', onResponseTimeout);
-          });
-        }
 
         const responseLength = utils.toFiniteNumber(res.headers['content-length']);
 
@@ -168811,12 +166200,6 @@ const http2Transport = {
       // pool, causing an idle-pool 'error' to be attributed to a closed req.
       const boundSockets = new Set();
 
-      // follow-redirects' setTimeout adds a socket 'timeout' listener that must be
-      // removed before the socket returns to the pool. Without a configured timeout,
-      // the built-in follow-redirects transport resets the socket timeout on the
-      // socket itself instead of through that setTimeout (#11440).
-      const hasTimeout = Boolean(own('timeout'));
-
       req.on('socket', function handleRequestSocket(socket) {
         // default interval of sending ack packet is 1 minute
         // proxy agents (e.g. agent-base) may return a generic Duplex stream
@@ -168825,41 +166208,10 @@ const http2Transport = {
           socket.setKeepAlive(true, 1000 * 60);
         }
 
-        // follow-redirects adds `socket.destroy` as a timeout listener and never
-        // removes it (#11440). Count listeners before req.setTimeout runs (this
-        // handler fires first) and remove one on 'free' only if the count grew.
-        // A reused socket's 'socket' event fires on a later tick, so cleanup
-        // never touches a listener belonging to the next request.
-        if (!isNativeTransport && !isHttp2) {
-          const destroyListenersBefore = socket
-            .listeners('timeout')
-            .filter((fn) => fn === socket.destroy).length;
-
-          if (socket[kAxiosDestroyCleanup]) {
-            socket.removeListener('free', socket[kAxiosDestroyCleanup]);
-          }
-          socket[kAxiosDestroyCleanup] = function cleanupDestroyListener() {
-            const destroyListenersNow = this.listeners('timeout').filter(
-              (fn) => fn === this.destroy
-            ).length;
-            if (destroyListenersNow > destroyListenersBefore) {
-              this.removeListener('timeout', this.destroy);
-            }
-            delete this[kAxiosDestroyCleanup];
-          };
-          socket.once('free', socket[kAxiosDestroyCleanup]);
-        }
-
-        if (isFollowRedirectsTransport && !hasTimeout && typeof socket.setTimeout === 'function') {
-          // Reset the socket timeout for a possible `keep-alive` request.
-          socket.setTimeout(0);
-        }
-
         // Install one shared 'error' listener per socket. The symbol follows the
         // currently-active request as pooled sockets are reassigned (issue #10780).
         if (!socket[kAxiosSocketListener]) {
           socket.on('error', handleSocketError);
-          socket.on('free', releaseSocketOwner);
           socket[kAxiosSocketListener] = true;
         }
 
@@ -168879,13 +166231,11 @@ const http2Transport = {
       });
 
       // Handle request timeout
-      if (rawTimeout) {
-        // An int timeout, converted once above, avoids problems if the `req` interface doesn't
-        // handle other types. Node also rejects non-finite values, such as the Infinity that
-        // parseInt returns for a very long digit string, so treat those as unparsable too.
-        const timeout = parsedTimeout;
+      if (own('timeout')) {
+        // This is forcing a int timeout to avoid problems if the `req` interface doesn't handle other types.
+        const timeout = parseInt(own('timeout'), 10);
 
-        if (!Number.isFinite(timeout)) {
+        if (Number.isNaN(timeout)) {
           abort(
             new core_AxiosError(
               'error trying to parse `config.timeout` to int',
@@ -168900,7 +166250,7 @@ const http2Transport = {
 
         const handleTimeout = function handleTimeout() {
           if (isDone) return;
-          abort(createTimeoutError(timeoutString));
+          abort(createTimeoutError());
         };
 
         if (isNativeTransport && timeout > 0) {
@@ -168916,9 +166266,8 @@ const http2Transport = {
         // And then these socket which be hang up will devouring CPU little by little.
         // ClientRequest.setTimeout will be fired on the specify milliseconds, and can make sure that abort() will be fired after connect.
         req.setTimeout(timeout, handleTimeout);
-      } else if (!isFollowRedirectsTransport) {
+      } else {
         // explicitly reset the socket timeout value for a possible `keep-alive` request
-        // (the follow-redirects transport does this in handleRequestSocket instead)
         req.setTimeout(0);
       }
 
@@ -168942,10 +166291,12 @@ const http2Transport = {
           }
         });
 
-        // Transform decodes string chunks to Buffers before counting, so every
-        // transport receives at most maxBodyLength encoded bytes.
+        // Enforce maxBodyLength for streamed uploads on every transport that
+        // does not apply options.maxBodyLength itself (native http/https, http2,
+        // and user-supplied custom transports). The follow-redirects transport
+        // enforces it on the redirected HTTP/1 path.
         let uploadStream = data;
-        if (maxBodyLength > -1) {
+        if (maxBodyLength > -1 && !transportEnforcesMaxBodyLength) {
           const limit = maxBodyLength;
           let bytesSent = 0;
           uploadStream = __WEBPACK_EXTERNAL_MODULE_stream_default__.pipeline(
@@ -168984,22 +166335,30 @@ const http2Transport = {
   });
 
 const __setProxy = (/* unused pure expression or super */ null && (setProxy));
-const __getDirectAgent = (/* unused pure expression or super */ null && (getDirectAgent));
-const __isNodeNativeEnvProxySupported = (/* unused pure expression or super */ null && (isNodeNativeEnvProxySupported));
 const __isNodeEnvProxyEnabled = (/* unused pure expression or super */ null && (isNodeEnvProxyEnabled));
 const __isSameOriginRedirect = (/* unused pure expression or super */ null && (isSameOriginRedirect));
+
+;// ./node_modules/axios/lib/helpers/isURLSameOrigin.js
+
+
+/* harmony default export */ const isURLSameOrigin = (lib_platform.hasStandardBrowserEnv
+  ? ((origin, isMSIE) => (url) => {
+      url = new URL(url, lib_platform.origin);
+
+      return (
+        origin.protocol === url.protocol &&
+        origin.host === url.host &&
+        (isMSIE || origin.port === url.port)
+      );
+    })(
+      new URL(lib_platform.origin),
+      lib_platform.navigator && /(msie|trident)/i.test(lib_platform.navigator.userAgent)
+    )
+  : () => true);
 
 ;// ./node_modules/axios/lib/helpers/cookies.js
 
 
-
-const decodeCookieValue = (value) => {
-  try {
-    return decodeURIComponent(value);
-  } catch (e) {
-    return value;
-  }
-};
 
 /* harmony default export */ const cookies = (lib_platform.hasStandardBrowserEnv
   ? // Standard browser envs support document.cookie
@@ -169030,37 +166389,24 @@ const decodeCookieValue = (value) => {
 
       read(name) {
         if (typeof document === 'undefined') return null;
-        const cookieString = document.cookie;
-        if (!cookieString) return null;
         // Match name=value by splitting on the semicolon separator instead of building a
         // RegExp from `name` — interpolating an unescaped string into a RegExp would let
         // metacharacters (e.g. `.+?` in an attacker-influenced cookie name) cause ReDoS or
         // match the wrong cookie. Browsers may serialize cookie pairs as either ";" or
         // "; ", so ignore optional whitespace before each cookie name.
-        const cookies = cookieString.split(';');
+        const cookies = document.cookie.split(';');
         for (let i = 0; i < cookies.length; i++) {
           const cookie = cookies[i].replace(/^\s+/, '');
           const eq = cookie.indexOf('=');
           if (eq !== -1 && cookie.slice(0, eq) === name) {
-            return decodeCookieValue(cookie.slice(eq + 1));
+            try {
+              return decodeURIComponent(cookie.slice(eq + 1));
+            } catch (e) {
+              return cookie.slice(eq + 1);
+            }
           }
         }
         return null;
-      },
-
-      async readAsync(name) {
-        try {
-          const store = typeof window !== 'undefined' && window.cookieStore;
-          if (store && utils.isFunction(store.get)) {
-            const cookie = await store.get(name);
-            // Both APIs expose stored bytes; preserve Axios's existing URI decoding.
-            return cookie ? decodeCookieValue(cookie.value) : null;
-          }
-        } catch (e) {
-          // Restricted or unavailable storage retains the synchronous fallback.
-        }
-
-        return this.read(name);
       },
 
       remove(name) {
@@ -169073,75 +166419,8 @@ const decodeCookieValue = (value) => {
       read() {
         return null;
       },
-      async readAsync() {
-        return null;
-      },
       remove() {},
     });
-
-;// ./node_modules/axios/lib/helpers/isURLSameOrigin.js
-
-
-/* harmony default export */ const isURLSameOrigin = (lib_platform.hasStandardBrowserEnv
-  ? ((origin) => (url) => {
-      url = new URL(url, document.baseURI || lib_platform.origin);
-
-      return (
-        origin.protocol === url.protocol && origin.host === url.host && origin.port === url.port
-      );
-    })(new URL(lib_platform.origin))
-  : () => true);
-
-;// ./node_modules/axios/lib/core/assertParamsAcyclic.js
-
-
-
-
-
-function assertParamsAcyclic(params) {
-  const pending = [{ value: params }];
-  const active = new WeakSet();
-  const visited = new WeakSet();
-
-  while (pending.length) {
-    const { value, done } = pending.pop();
-    if (!utils.isPlainObject(value) && !utils.isArray(value)) continue;
-    if (done) {
-      active.delete(value);
-      continue;
-    }
-    if (active.has(value)) {
-      throw new core_AxiosError(
-        'Circular reference detected in params',
-        core_AxiosError.ERR_BAD_OPTION_VALUE
-      );
-    }
-    if (visited.has(value)) continue;
-    visited.add(value);
-    active.add(value);
-    pending.push({ value, done: true });
-
-    const keys = Object.keys(value);
-    if (Object.getOwnPropertySymbols && Object.getOwnPropertyDescriptor) {
-      Object.getOwnPropertySymbols(value).forEach((key) => {
-        const descriptor = Object.getOwnPropertyDescriptor(value, key);
-        if (descriptor && descriptor.enumerable) keys.push(key);
-      });
-    }
-    // Shallow array elements retain fields filtered during plain-object merges.
-    // Inspect reserved data properties without evaluating their accessors.
-    keys.forEach((key) => {
-      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
-        const descriptor = Object.getOwnPropertyDescriptor(value, key);
-        if (descriptor && utils.hasOwnProp(descriptor, 'value')) {
-          pending.push({ value: descriptor.value });
-        }
-      } else {
-        pending.push({ value: value[key] });
-      }
-    });
-  }
-}
 
 ;// ./node_modules/axios/lib/core/mergeConfig.js
 
@@ -169149,207 +166428,17 @@ function assertParamsAcyclic(params) {
 
 
 
-
-const { propertyIsEnumerable: mergeConfig_propertyIsEnumerable } = Object.prototype;
-
 const headersToObject = (thing) => (thing instanceof core_AxiosHeaders ? { ...thing } : thing);
 
 const ownEnumerableKeys = (thing) => {
   if (Object.getOwnPropertySymbols && Object.getOwnPropertyDescriptor) {
     return Object.keys(thing).concat(
-      Object.getOwnPropertySymbols(thing).filter((symbol) => {
-        const descriptor = Object.getOwnPropertyDescriptor(thing, symbol);
-        return descriptor && descriptor.enumerable;
-      })
+      Object.getOwnPropertySymbols(thing).filter(
+        (symbol) => Object.getOwnPropertyDescriptor(thing, symbol).enumerable
+      )
     );
   }
   return Object.keys(thing);
-};
-
-// The keys of ownEnumerableKeys({ ...a, ...b }) without copying `a` (the
-// instance defaults, on the request path) into a throwaway object first.
-// Only descriptors are inspected here, so collecting keys never runs config
-// getters, and getters on the skipped reserved keys never run at all. Keys
-// found only in `b`, including index-like keys, come after every key of `a`,
-// including its symbols. `a` is asked about each key of `b` again, so a Proxy
-// that reports inconsistent enumerability can have a key skipped or repeated.
-const ownEnumerableKeysOfBoth = (a, b) => {
-  const keys = ownEnumerableKeys(a);
-  const keysOfB = ownEnumerableKeys(b);
-  if (keys.length === 0) return keysOfB;
-  for (let i = 0, len = keysOfB.length; i < len; i++) {
-    if (!mergeConfig_propertyIsEnumerable.call(a, keysOfB[i])) keys.push(keysOfB[i]);
-  }
-  return keys;
-};
-
-// Copy params without recursive merges so the serializer remains responsible
-// for its depth policy. Only visit defaults that contribute to the result.
-function mergeParams(a, b) {
-  const pending = [];
-  const copies = new WeakMap();
-  const empty = {};
-
-  function copy(target, source) {
-    if (!utils.isPlainObject(source)) {
-      return utils.isArray(source) ? source.slice() : source;
-    }
-
-    const base = utils.isPlainObject(target) ? target : empty;
-    let bases = copies.get(source);
-    if (!bases) {
-      bases = new WeakMap();
-      copies.set(source, bases);
-    }
-    if (bases.has(base)) return bases.get(base);
-
-    const result = {};
-    bases.set(base, result);
-    pending.push({ base, source, result });
-    return result;
-  }
-
-  const result = utils.isUndefined(b) ? copy(undefined, a) : copy(a, b);
-  while (pending.length) {
-    const { base, source, result: target } = pending.pop();
-    const baseKeys = new Set(ownEnumerableKeys(base));
-    const sourceKeys = new Set(ownEnumerableKeys(source));
-    const keys = new Set([...baseKeys, ...sourceKeys]);
-
-    keys.forEach((key) => {
-      if (key === '__proto__' || key === 'constructor' || key === 'prototype') return;
-      const hasSource = sourceKeys.has(key);
-      const value = hasSource ? source[key] : undefined;
-      const previous =
-        (!hasSource || utils.isPlainObject(value)) && baseKeys.has(key) ? base[key] : undefined;
-      target[key] = hasSource ? copy(previous, value) : copy(undefined, previous);
-    });
-  }
-
-  assertParamsAcyclic(result);
-  return result;
-}
-
-function getMergedValue(target, source, prop, caseless) {
-  if (utils.isPlainObject(target) && utils.isPlainObject(source)) {
-    return utils.merge.call({ caseless }, target, source);
-  } else if (utils.isPlainObject(source)) {
-    return utils.merge({}, source);
-  } else if (utils.isArray(source)) {
-    return source.slice();
-  }
-  return source;
-}
-
-function mergeDeepProperties(a, b, prop, caseless) {
-  if (!utils.isUndefined(b)) {
-    return getMergedValue(a, b, prop, caseless);
-  } else if (!utils.isUndefined(a)) {
-    return getMergedValue(undefined, a, prop, caseless);
-  }
-}
-
-// eslint-disable-next-line consistent-return
-function valueFromConfig2(a, b) {
-  if (!utils.isUndefined(b)) {
-    return getMergedValue(undefined, b);
-  }
-}
-
-// eslint-disable-next-line consistent-return
-function defaultToConfig2(a, b) {
-  if (!utils.isUndefined(b)) {
-    return getMergedValue(undefined, b);
-  } else if (!utils.isUndefined(a)) {
-    return getMergedValue(undefined, a);
-  }
-}
-
-function getMergedTransitionalOption(config1, config2, prop) {
-  const transitional2 = utils.hasOwnProp(config2, 'transitional')
-    ? config2.transitional
-    : undefined;
-
-  if (!utils.isUndefined(transitional2)) {
-    if (utils.isPlainObject(transitional2)) {
-      if (utils.hasOwnProp(transitional2, prop)) {
-        return transitional2[prop];
-      }
-    } else {
-      return undefined;
-    }
-  }
-
-  const transitional1 = utils.hasOwnProp(config1, 'transitional')
-    ? config1.transitional
-    : undefined;
-
-  if (utils.isPlainObject(transitional1) && utils.hasOwnProp(transitional1, prop)) {
-    return transitional1[prop];
-  }
-
-  return undefined;
-}
-
-// eslint-disable-next-line consistent-return
-function mergeDirectKeys(a, b, prop, config1, config2) {
-  if (utils.hasOwnProp(config2, prop)) {
-    return getMergedValue(a, b);
-  } else if (utils.hasOwnProp(config1, prop)) {
-    return getMergedValue(undefined, a);
-  }
-}
-
-function mergeHeaders(a, b, prop) {
-  return mergeDeepProperties(headersToObject(a), headersToObject(b), prop, true);
-}
-
-// Null-proto, frozen descriptor so a polluted Object.prototype.get cannot turn
-// this data descriptor into an accessor descriptor on the way in.
-// defineProperty only reads it, so one shared instance serves every call.
-const hasOwnPropertyDescriptor = Object.freeze({
-  __proto__: null,
-  value: Object.prototype.hasOwnProperty,
-  enumerable: false,
-  writable: true,
-  configurable: true,
-});
-
-// The strategy table and the strategies above are stateless, so they are
-// built once at module load instead of on every call: mergeConfig runs at
-// most twice per request (once from a method alias, once from `_request`).
-const mergeMap = {
-  url: valueFromConfig2,
-  method: valueFromConfig2,
-  data: valueFromConfig2,
-  baseURL: defaultToConfig2,
-  transformRequest: defaultToConfig2,
-  transformResponse: defaultToConfig2,
-  params: mergeParams,
-  paramsSerializer: defaultToConfig2,
-  timeout: defaultToConfig2,
-  timeoutErrorMessage: defaultToConfig2,
-  withCredentials: defaultToConfig2,
-  withXSRFToken: defaultToConfig2,
-  adapter: defaultToConfig2,
-  responseType: defaultToConfig2,
-  xsrfCookieName: defaultToConfig2,
-  xsrfHeaderName: defaultToConfig2,
-  onUploadProgress: defaultToConfig2,
-  onDownloadProgress: defaultToConfig2,
-  decompress: defaultToConfig2,
-  maxContentLength: defaultToConfig2,
-  maxBodyLength: defaultToConfig2,
-  beforeRedirect: defaultToConfig2,
-  transport: defaultToConfig2,
-  httpAgent: defaultToConfig2,
-  httpsAgent: defaultToConfig2,
-  cancelToken: defaultToConfig2,
-  socketPath: defaultToConfig2,
-  allowedSocketPaths: defaultToConfig2,
-  responseEncoding: defaultToConfig2,
-  validateStatus: mergeDirectKeys,
-  headers: mergeHeaders,
 };
 
 /**
@@ -169362,28 +166451,6 @@ const mergeMap = {
  * @returns {Object} New object resulting from merging config2 to config1
  */
 function mergeConfig(config1, config2) {
-  return mergeConfigs(config1, config2, false);
-}
-
-/**
- * Merges two configs like mergeConfig and sets `url` on the result, for the
- * url-first `axios(url, config)` shorthand. Neither config's `url` is read,
- * so a getter or Proxy trap for it never runs, and the caller's config is
- * never written to.
- *
- * @param {Object} config1
- * @param {Object} config2
- * @param {string} url
- *
- * @returns {Object} New object resulting from merging config2 to config1
- */
-function mergeConfigWithUrl(config1, config2, url) {
-  const config = mergeConfigs(config1, config2, true);
-  config.url = url;
-  return config;
-}
-
-function mergeConfigs(config1, config2, skipUrl) {
   // eslint-disable-next-line no-param-reassign
   config1 = config1 || {};
   config2 = config2 || {};
@@ -169393,26 +166460,133 @@ function mergeConfigs(config1, config2, skipUrl) {
   // `hasOwnProperty` is restored as a non-enumerable own slot to preserve
   // ergonomics for user code that relies on it.
   const config = Object.create(null);
-  Object.defineProperty(config, 'hasOwnProperty', hasOwnPropertyDescriptor);
+  Object.defineProperty(config, 'hasOwnProperty', {
+    // Null-proto descriptor so a polluted Object.prototype.get cannot turn
+    // this data descriptor into an accessor descriptor on the way in.
+    __proto__: null,
+    value: Object.prototype.hasOwnProperty,
+    enumerable: false,
+    writable: true,
+    configurable: true,
+  });
 
-  const keys = ownEnumerableKeysOfBoth(config1, config2);
+  function getMergedValue(target, source, prop, caseless) {
+    if (utils.isPlainObject(target) && utils.isPlainObject(source)) {
+      return utils.merge.call({ caseless }, target, source);
+    } else if (utils.isPlainObject(source)) {
+      return utils.merge({}, source);
+    } else if (utils.isArray(source)) {
+      return source.slice();
+    }
+    return source;
+  }
 
-  for (let i = 0, len = keys.length; i < len; i++) {
-    const prop = keys[i];
-    if (prop === '__proto__' || prop === 'constructor' || prop === 'prototype') continue;
-    if (skipUrl && prop === 'url') continue;
+  function mergeDeepProperties(a, b, prop, caseless) {
+    if (!utils.isUndefined(b)) {
+      return getMergedValue(a, b, prop, caseless);
+    } else if (!utils.isUndefined(a)) {
+      return getMergedValue(undefined, a, prop, caseless);
+    }
+  }
+
+  // eslint-disable-next-line consistent-return
+  function valueFromConfig2(a, b) {
+    if (!utils.isUndefined(b)) {
+      return getMergedValue(undefined, b);
+    }
+  }
+
+  // eslint-disable-next-line consistent-return
+  function defaultToConfig2(a, b) {
+    if (!utils.isUndefined(b)) {
+      return getMergedValue(undefined, b);
+    } else if (!utils.isUndefined(a)) {
+      return getMergedValue(undefined, a);
+    }
+  }
+
+  function getMergedTransitionalOption(prop) {
+    const transitional2 = utils.hasOwnProp(config2, 'transitional')
+      ? config2.transitional
+      : undefined;
+
+    if (!utils.isUndefined(transitional2)) {
+      if (utils.isPlainObject(transitional2)) {
+        if (utils.hasOwnProp(transitional2, prop)) {
+          return transitional2[prop];
+        }
+      } else {
+        return undefined;
+      }
+    }
+
+    const transitional1 = utils.hasOwnProp(config1, 'transitional')
+      ? config1.transitional
+      : undefined;
+
+    if (utils.isPlainObject(transitional1) && utils.hasOwnProp(transitional1, prop)) {
+      return transitional1[prop];
+    }
+
+    return undefined;
+  }
+
+  // eslint-disable-next-line consistent-return
+  function mergeDirectKeys(a, b, prop) {
+    if (utils.hasOwnProp(config2, prop)) {
+      return getMergedValue(a, b);
+    } else if (utils.hasOwnProp(config1, prop)) {
+      return getMergedValue(undefined, a);
+    }
+  }
+
+  const mergeMap = {
+    url: valueFromConfig2,
+    method: valueFromConfig2,
+    data: valueFromConfig2,
+    baseURL: defaultToConfig2,
+    transformRequest: defaultToConfig2,
+    transformResponse: defaultToConfig2,
+    paramsSerializer: defaultToConfig2,
+    timeout: defaultToConfig2,
+    timeoutErrorMessage: defaultToConfig2,
+    withCredentials: defaultToConfig2,
+    withXSRFToken: defaultToConfig2,
+    adapter: defaultToConfig2,
+    responseType: defaultToConfig2,
+    xsrfCookieName: defaultToConfig2,
+    xsrfHeaderName: defaultToConfig2,
+    onUploadProgress: defaultToConfig2,
+    onDownloadProgress: defaultToConfig2,
+    decompress: defaultToConfig2,
+    maxContentLength: defaultToConfig2,
+    maxBodyLength: defaultToConfig2,
+    beforeRedirect: defaultToConfig2,
+    transport: defaultToConfig2,
+    httpAgent: defaultToConfig2,
+    httpsAgent: defaultToConfig2,
+    cancelToken: defaultToConfig2,
+    socketPath: defaultToConfig2,
+    allowedSocketPaths: defaultToConfig2,
+    responseEncoding: defaultToConfig2,
+    validateStatus: mergeDirectKeys,
+    headers: (a, b, prop) =>
+      mergeDeepProperties(headersToObject(a), headersToObject(b), prop, true),
+  };
+
+  utils.forEach(ownEnumerableKeys({ ...config1, ...config2 }), function computeConfigValue(prop) {
+    if (prop === '__proto__' || prop === 'constructor' || prop === 'prototype') return;
     const merge = utils.hasOwnProp(mergeMap, prop) ? mergeMap[prop] : mergeDeepProperties;
     const a = utils.hasOwnProp(config1, prop) ? config1[prop] : undefined;
     const b = utils.hasOwnProp(config2, prop) ? config2[prop] : undefined;
-    const configValue =
-      merge === mergeDirectKeys ? merge(a, b, prop, config1, config2) : merge(a, b, prop);
+    const configValue = merge(a, b, prop);
     (utils.isUndefined(configValue) && merge !== mergeDirectKeys) || (config[prop] = configValue);
-  }
+  });
 
   if (
     utils.hasOwnProp(config2, 'validateStatus') &&
     utils.isUndefined(config2.validateStatus) &&
-    getMergedTransitionalOption(config1, config2, 'validateStatusUndefinedResolves') === false
+    getMergedTransitionalOption('validateStatusUndefinedResolves') === false
   ) {
     if (utils.hasOwnProp(config1, 'validateStatus')) {
       config.validateStatus = getMergedValue(undefined, config1.validateStatus);
@@ -169449,9 +166623,7 @@ const encodeUTF8 = (str) =>
     String.fromCharCode(parseInt(hex, 16))
   );
 
-const readCookie = (name) => cookies.read(name);
-
-function resolveConfig(config, readXsrfCookie = readCookie) {
+function resolveConfig(config) {
   const newConfig = mergeConfig({}, config);
 
   // Read only own properties to prevent prototype pollution gadgets
@@ -169480,22 +166652,11 @@ function resolveConfig(config, readXsrfCookie = readCookie) {
   if (auth) {
     const username = utils.getSafeProp(auth, 'username') || '';
     const password = utils.getSafeProp(auth, 'password') || '';
-    const transitional = own('transitional');
-    const encodeUsername =
-      transitional &&
-      utils.hasOwnProp(transitional, 'encodeBasicAuthUsername') &&
-      transitional.encodeBasicAuthUsername === true;
 
     try {
       headers.set(
         'Authorization',
-        // Preserve legacy username bytes unless the caller opts in to UTF-8.
-        'Basic ' +
-          btoa(
-            (encodeUsername ? encodeUTF8(username) : username) +
-              ':' +
-              (password ? encodeUTF8(password) : '')
-          )
+        'Basic ' + btoa(username + ':' + (password ? encodeUTF8(password) : ''))
       );
     } catch (e) {
       throw core_AxiosError.from(e, core_AxiosError.ERR_BAD_OPTION_VALUE, config);
@@ -169533,7 +166694,7 @@ function resolveConfig(config, readXsrfCookie = readCookie) {
       withXSRFToken === true || (withXSRFToken == null && isURLSameOrigin(newConfig.url));
 
     if (shouldSendXSRF) {
-      const xsrfValue = xsrfHeaderName && xsrfCookieName && readXsrfCookie(xsrfCookieName);
+      const xsrfValue = xsrfHeaderName && xsrfCookieName && cookies.read(xsrfCookieName);
 
       if (xsrfValue) {
         headers.set(xsrfHeaderName, xsrfValue);
@@ -169560,66 +166721,22 @@ function resolveConfig(config, readXsrfCookie = readCookie) {
 
 
 
-
 const isXHRAdapterSupported = typeof XMLHttpRequest !== 'undefined';
 
 /* harmony default export */ const xhr = (isXHRAdapterSupported &&
   function (config) {
     return new Promise(function dispatchXhrRequest(resolve, reject) {
-      let useAsyncXsrf;
-      try {
-        const store =
-          lib_platform.hasStandardBrowserEnv && typeof window !== 'undefined' && window.cookieStore;
-        useAsyncXsrf = store && utils.isFunction(store.get);
-      } catch (e) {
-        // A restricted Cookie Store getter must retain the synchronous fallback.
-      }
-      let xsrfCookieName;
-      const _config = helpers_resolveConfig(
-        config,
-        useAsyncXsrf
-          ? (name) => {
-              xsrfCookieName = name;
-              return null;
-            }
-          : undefined
-      );
+      const _config = helpers_resolveConfig(config);
       let requestData = _config.data;
       const requestHeaders = core_AxiosHeaders.from(_config.headers).normalize();
       let { responseType, onUploadProgress, onDownloadProgress } = _config;
       let onCanceled;
-      let timeoutId;
       let uploadThrottled, downloadThrottled;
       let flushUpload, flushDownload, flushDownloadWithEvent;
 
       function done() {
-        clearTimeout(timeoutId);
-        // A final progress callback must not prevent the remaining cleanup.
-        // Report errors asynchronously, as onloadend and the throttle timer do.
-        try {
-          flushUpload && flushUpload(); // flush events
-        } catch (err) {
-          setTimeout(() => {
-            throw err;
-          });
-        }
-        try {
-          flushDownload && flushDownload(); // flush events
-        } catch (err) {
-          setTimeout(() => {
-            throw err;
-          });
-        }
-
-        // A flush can synchronously cancel the request and reenter done().
-        // In that case the inner call has already detached these listeners.
-        if (request) {
-          downloadThrottled && request.removeEventListener('progress', downloadThrottled);
-          if (request.upload) {
-            uploadThrottled && request.upload.removeEventListener('progress', uploadThrottled);
-            flushUpload && request.upload.removeEventListener('loadend', flushUpload);
-          }
-        }
+        flushUpload && flushUpload(); // flush events
+        flushDownload && flushDownload(); // flush events
 
         _config.cancelToken && _config.cancelToken.unsubscribe(onCanceled);
 
@@ -169770,7 +166887,6 @@ const isXHRAdapterSupported = typeof XMLHttpRequest !== 'undefined';
 
       // Handle timeout
       request.ontimeout = function handleTimeout() {
-        if (!request) return;
         let timeoutErrorMessage = _config.timeout
           ? 'timeout of ' + _config.timeout + 'ms exceeded'
           : 'timeout exceeded';
@@ -169794,6 +166910,13 @@ const isXHRAdapterSupported = typeof XMLHttpRequest !== 'undefined';
 
       // Remove Content-Type if data is undefined
       requestData === undefined && requestHeaders.setContentType(null);
+
+      // Add headers to the request
+      if ('setRequestHeader' in request) {
+        utils.forEach(toByteStringHeaderObject(requestHeaders), function setRequestHeader(val, key) {
+          request.setRequestHeader(key, val);
+        });
+      }
 
       // Add withCredentials to request if needed
       if (!utils.isUndefined(_config.withCredentials)) {
@@ -169831,22 +166954,18 @@ const isXHRAdapterSupported = typeof XMLHttpRequest !== 'undefined';
             return;
           }
           reject(!cancel || cancel.type ? new cancel_CanceledError(null, config, request) : cancel);
-          const xhr = request;
+          request.abort();
           done();
           request = null;
-          xhr.abort();
         };
 
         _config.cancelToken && _config.cancelToken.subscribe(onCanceled);
-        if (!request) return;
         if (_config.signal) {
           _config.signal.aborted
             ? onCanceled()
             : _config.signal.addEventListener('abort', onCanceled);
         }
       }
-
-      if (!request) return;
 
       const protocol = parseProtocol(_config.url);
 
@@ -169862,73 +166981,8 @@ const isXHRAdapterSupported = typeof XMLHttpRequest !== 'undefined';
         return;
       }
 
-      const sendRequest = () => {
-        if (!request) return;
-        // Apply headers after an asynchronous XSRF read so existing headers are
-        // replaced through AxiosHeaders rather than appended by the native XHR.
-        if ('setRequestHeader' in request) {
-          utils.forEach(
-            toByteStringHeaderObject(requestHeaders),
-            function setRequestHeader(val, key) {
-              request.setRequestHeader(key, val);
-            }
-          );
-        }
-        request.send(requestData || null);
-      };
-
-      if (xsrfCookieName) {
-        // Native XHR timeout starts at send(). Cover cookie preparation and the
-        // subsequent request with the same budget and existing timeout handler.
-        const now =
-          typeof performance !== 'undefined' && utils.isFunction(performance.now)
-            ? () => performance.now()
-            : Date.now;
-        const deadline = request.timeout > 0 ? now() + Number(request.timeout) : undefined;
-        const abortOnTimeout = () => {
-          if (!request) return;
-          const xhr = request;
-          xhr.ontimeout();
-          xhr.abort();
-        };
-        if (deadline !== undefined) {
-          const scheduleTimeout = () => {
-            const remaining = deadline - now();
-            if (remaining > 0) {
-              // Browser timers overflow above the signed 32-bit delay limit.
-              timeoutId = setTimeout(scheduleTimeout, Math.min(remaining, 0x7fffffff));
-            } else {
-              abortOnTimeout();
-            }
-          };
-          scheduleTimeout();
-        }
-
-        cookies
-          .readAsync(xsrfCookieName)
-          .then((value) => {
-            if (!request) return;
-            // Promise callbacks may run before an overdue timer after a busy task.
-            if (deadline !== undefined && now() >= deadline) {
-              abortOnTimeout();
-              return;
-            }
-            if (value) {
-              const headerName =
-                utils.hasOwnProp(_config, 'xsrfHeaderName') && _config.xsrfHeaderName;
-              requestHeaders.set(headerName, value);
-            }
-            sendRequest();
-          })
-          .catch((error) => {
-            if (!request) return;
-            reject(core_AxiosError.from(error, null, config, request));
-            done();
-            request = null;
-          });
-      } else {
-        sendRequest();
-      }
+      // Send the request
+      request.send(requestData || null);
     });
   });
 
@@ -169969,15 +167023,12 @@ const composeSignals = (signals, timeout) => {
     }, timeout);
 
   const unsubscribe = () => {
-    if (!signals) {
-      return;
-    }
+    if (!signals) { return; }
     timer && clearTimeout(timer);
     timer = null;
     signals.forEach((signal) => {
-      const unsubscribeSignal = utils.getSafeProp(signal, 'unsubscribe');
-      utils.isFunction(unsubscribeSignal)
-        ? unsubscribeSignal.call(signal, onabort)
+      signal.unsubscribe
+        ? signal.unsubscribe(onabort)
         : signal.removeEventListener('abort', onabort);
     });
     signals = null;
@@ -170081,11 +167132,6 @@ const trackStream = (stream, chunkSize, onProgress, onFinish) => {
           }
           controller.enqueue(new Uint8Array(value));
         } catch (err) {
-          // A progress callback can fail while the source iterator is suspended at
-          // a yield. Close it without delaying or replacing the original error.
-          // This return() call has no cancellation reason, so the source's cancel()
-          // receives undefined, as it does from the cancel() hook below.
-          iterator.return().catch(() => {});
           _onFinish(err);
           throw err;
         }
@@ -170101,162 +167147,7 @@ const trackStream = (stream, chunkSize, onProgress, onFinish) => {
   );
 };
 
-;// ./node_modules/axios/lib/helpers/formDataToBlob.js
-
-
-const formDataToBlob_CRLF = '\r\n';
-const normalizeLines = (value) => String(value).replace(/\r\n|\r|\n/g, formDataToBlob_CRLF);
-const escapeName = (value) =>
-  String(value).replace(/[\r\n"]/g, (char) =>
-    char === '\r' ? '%0D' : char === '\n' ? '%0A' : '%22'
-  );
-
-// Count UTF-8 bytes without allocating an encoded copy of a field. FormData
-// string values normalize line endings; Blob/File contents remain unchanged.
-const stringBytes = (value, normalize) => {
-  let length = 0;
-  for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i);
-    if (normalize && (code === 13 || code === 10)) {
-      if (code === 13 && value.charCodeAt(i + 1) === 10) i++;
-      length += 2;
-    } else if (code < 0x80) {
-      length++;
-    } else if (code < 0x800) {
-      length += 2;
-    } else if (
-      code >= 0xd800 &&
-      code <= 0xdbff &&
-      value.charCodeAt(i + 1) >= 0xdc00 &&
-      value.charCodeAt(i + 1) <= 0xdfff
-    ) {
-      length += 4;
-      i++;
-    } else {
-      length += 3;
-    }
-  }
-  return length;
-};
-
-// Describe serialization failures independently of any request library.
-class FormDataError extends TypeError {
-  constructor(message, reason) {
-    super(message);
-    this.name = 'FormDataError';
-    this.reason = reason;
-  }
-}
-
-// The caller supplies the boundary, Blob implementation, and limit error.
-function formDataToBlob(form, Blob, limit, limitError, boundary) {
-  if (!utils.isFunction(Blob)) {
-    throw new FormDataError('Blob is not supported', 'blob');
-  }
-
-  if (
-    !utils.isString(boundary) ||
-    !/^[A-Za-z0-9'()+_,./:=? -]{1,70}$/.test(boundary) ||
-    / $/.test(boundary)
-  ) {
-    throw new FormDataError('Invalid multipart boundary', 'boundary');
-  }
-  const footer = '--' + boundary + '--' + formDataToBlob_CRLF;
-  let length = footer.length;
-  const parts = [];
-  const checkLength = (extra) => {
-    if (length + extra > limit) throw limitError();
-  };
-  checkLength(0);
-
-  for (const [name, value] of form) {
-    const isString = utils.isString(value);
-    const valueLength = isString ? stringBytes(value, true) : value.size;
-    if (!Number.isFinite(valueLength) || valueLength < 0) {
-      throw new FormDataError('Unsupported FormData part size', 'part');
-    }
-    // Reject large values and names before building normalized header strings.
-    checkLength(
-      valueLength +
-        stringBytes(name, true) +
-        (!isString && value.name ? stringBytes(value.name, false) : 0) +
-        (!isString && value.type ? stringBytes(value.type, false) : 0)
-    );
-
-    let header =
-      '--' +
-      boundary +
-      formDataToBlob_CRLF +
-      'Content-Disposition: form-data; name="' +
-      escapeName(normalizeLines(name)) +
-      '"';
-    if (!isString) {
-      header +=
-        '; filename="' +
-        escapeName(utils.isString(value.name) ? value.name : 'blob') +
-        '"' +
-        formDataToBlob_CRLF +
-        'Content-Type: ' +
-        String(value.type || 'application/octet-stream').replace(/[\r\n]/g, '');
-    }
-    header += formDataToBlob_CRLF + formDataToBlob_CRLF;
-    const partLength = stringBytes(header, false) + valueLength + formDataToBlob_CRLF.length;
-    checkLength(partLength);
-    length += partLength;
-    parts.push({ header, value, isString });
-  }
-
-  // Native Blob composition retains existing Blob/File data. No file is read
-  // and no complete multipart ArrayBuffer is created to determine its length.
-  const blobParts = [];
-  for (const part of parts) {
-    blobParts.push(part.header, part.isString ? normalizeLines(part.value) : part.value, formDataToBlob_CRLF);
-  }
-  blobParts.push(footer);
-  return new Blob(blobParts, { type: 'multipart/form-data; boundary=' + boundary });
-}
-
-;// ./node_modules/axios/lib/core/createMultipartBody.js
-
-
-
-
-
-function createMultipartBody(form, Blob, limit, limitError, boundary) {
-  // Report missing Blob support before trying to select a random source.
-  if (!utils.isFunction(Blob)) {
-    throw new core_AxiosError('Blob is not supported', core_AxiosError.ERR_NOT_SUPPORT);
-  }
-
-  if (boundary === undefined) {
-    if (utils.isFunction(lib_platform.generateString)) {
-      boundary = 'axios-' + lib_platform.generateString(36, '0123456789abcdef');
-    } else {
-      const crypto = utils.global.crypto;
-      if (!crypto || !utils.isFunction(crypto.getRandomValues)) {
-        throw new core_AxiosError('Random byte generation is not supported', core_AxiosError.ERR_NOT_SUPPORT);
-      }
-      const random = new Uint8Array(18);
-      crypto.getRandomValues(random);
-      boundary =
-        'axios-' + Array.from(random, (value) => ('0' + value.toString(16)).slice(-2)).join('');
-    }
-  }
-
-  try {
-    return formDataToBlob(form, Blob, limit, limitError, boundary);
-  } catch (error) {
-    if (error instanceof FormDataError) {
-      const code =
-        error.reason === 'boundary' ? core_AxiosError.ERR_BAD_OPTION_VALUE : core_AxiosError.ERR_BAD_REQUEST;
-      throw new core_AxiosError(error.message, code);
-    }
-    throw error;
-  }
-}
-
 ;// ./node_modules/axios/lib/adapters/fetch.js
-
 
 
 
@@ -170323,69 +167214,6 @@ const test = (fn, ...args) => {
   }
 };
 
-/**
- * Read the boundary parameter of a multipart/form-data Content-Type.
- *
- * @param {*} contentType The Content-Type header value
- *
- * @returns {string|undefined} The boundary, or undefined when the value is not
- * multipart/form-data or has no non-empty boundary parameter
- */
-const getMultipartBoundary = (contentType) => {
-  if (
-    !utils.isString(contentType) ||
-    !/^multipart\/form-data(?:\s*;|$)/i.test(contentType.trim())
-  ) {
-    return undefined;
-  }
-
-  const parameters = core_AxiosHeaders.parseParameters(contentType);
-
-  // An empty boundary names no boundary, the same as leaving the parameter out.
-  return utils.hasOwnProp(parameters, 'boundary') && parameters.boundary !== ''
-    ? parameters.boundary
-    : undefined;
-};
-
-// Marks a probe body's cancellation result as handled. Reads `then` once and
-// does not go through the global Promise or `Promise.prototype.catch`, so a
-// rejected cancellation from a custom body cannot surface as an unhandled
-// rejection.
-const ignoreRejection = (result) => {
-  try {
-    if (result !== null && (typeof result === 'object' || typeof result === 'function')) {
-      const then = result.then;
-
-      if (fetch_isFunction(then)) {
-        then.call(result, undefined, utils.noop);
-      }
-    }
-  } catch (e) {
-    // Ignored: the cancellation has already been requested.
-  }
-};
-
-// On Node.js 22 and older, the body of the throwaway `new Response('')` used by
-// the response-stream probe leaves its stream's internal closed promise pending
-// until the stream is cancelled, which async-leak detectors report for every
-// realm that loads axios. This cleanup runs in `finally`, whether the check
-// returned or threw, and is best-effort so it never affects the probe result.
-const cancelProbeBody = (body) => {
-  if (body == null) {
-    return;
-  }
-
-  try {
-    const cancel = body.cancel;
-
-    if (fetch_isFunction(cancel)) {
-      ignoreRejection(cancel.call(body));
-    }
-  } catch (e) {
-    // Ignored: an uncancellable probe body is still a valid probe result.
-  }
-};
-
 const maybeWithAuthCredentials = (url) => {
   const protocolIndex = url.indexOf('://');
   let urlToCheck = url;
@@ -170407,13 +167235,11 @@ const factory = (env) => {
     {
       Request: globalObject.Request,
       Response: globalObject.Response,
-      Blob: globalObject.Blob,
     },
     env
   );
 
-  const envFetch = utils.hasOwnProp(env, 'fetch') ? env.fetch : undefined;
-  const { Request, Response, Blob } = env;
+  const { fetch: envFetch, Request, Response } = env;
   const isFetchSupported = envFetch ? fetch_isFunction(envFetch) : typeof fetch === 'function';
   const isRequestSupported = fetch_isFunction(Request);
   const isResponseSupported = fetch_isFunction(Response);
@@ -170451,7 +167277,7 @@ const factory = (env) => {
       const hasContentType = request.headers.has('Content-Type');
 
       if (request.body != null) {
-        ignoreRejection(request.body.cancel());
+        request.body.cancel();
       }
 
       return duplexAccessed && !hasContentType;
@@ -170460,29 +167286,7 @@ const factory = (env) => {
   const supportsResponseStream =
     isResponseSupported &&
     isReadableStreamSupported &&
-    test(() => {
-      const probeBody = new Response('').body;
-
-      try {
-        return utils.isReadableStream(probeBody);
-      } finally {
-        cancelProbeBody(probeBody);
-      }
-    });
-
-  // Some runtimes reject every explicit cache mode. Use own defaults for both
-  // probes so unrelated polluted options cannot affect cache-mode detection.
-  const requestDefaults = Object.assign(Object.create(null), DEFAULT_REQUEST_OPTIONS);
-
-  if (isRequestSupported && !test(() => new Request(lib_platform.origin, requestDefaults))) {
-    delete requestDefaults.cache;
-
-    // Only omit cache when that makes Request construction succeed. Otherwise
-    // retain the explicit default that protects supporting runtimes from pollution.
-    if (!test(() => new Request(lib_platform.origin, requestDefaults))) {
-      requestDefaults.cache = DEFAULT_REQUEST_OPTIONS.cache;
-    }
-  }
+    test(() => utils.isReadableStream(new Response('').body));
 
   const resolvers = {
     stream: supportsResponseStream && ((res) => res.body),
@@ -170515,6 +167319,14 @@ const factory = (env) => {
 
     if (utils.isBlob(body)) {
       return body.size;
+    }
+
+    if (utils.isSpecCompliantForm(body)) {
+      const _request = new Request(lib_platform.origin, {
+        method: 'POST',
+        body,
+      });
+      return (await _request.arrayBuffer()).byteLength;
     }
 
     if (utils.isArrayBufferView(body) || utils.isArrayBuffer(body)) {
@@ -170579,12 +167391,11 @@ const factory = (env) => {
 
     let requestContentLength;
 
-    // AxiosErrors we raise while request or response bodies are being streamed. Captured
+    // AxiosError we raise while the request body is being streamed. Captured
     // by identity so the catch block can surface it directly, regardless of
     // how the runtime wraps the resulting fetch rejection (undici exposes it
     // as `err.cause`; some browsers drop the original error entirely).
     let pendingBodyError = null;
-    let pendingResponseError = null;
 
     const maxBodyLengthError = () =>
       new core_AxiosError(
@@ -170608,9 +167419,8 @@ const factory = (env) => {
         };
       }
 
-      let parsedURL;
       if (maybeWithAuthCredentials(url)) {
-        parsedURL = new URL(url, lib_platform.origin);
+        const parsedURL = new URL(url, lib_platform.origin);
 
         if (!auth && (parsedURL.username || parsedURL.password)) {
           const urlUsername = fetch_decodeURIComponentSafe(parsedURL.username);
@@ -170639,8 +167449,8 @@ const factory = (env) => {
       // Enforce maxContentLength for data: URLs up-front so we never materialize
       // an oversized payload. The HTTP adapter applies the same check (see http.js
       // "if (protocol === 'data:')" branch).
-      if (hasMaxContentLength && parsedURL && parsedURL.protocol === 'data:') {
-        const estimated = estimateDataURLDecodedBytes(parsedURL.href);
+      if (hasMaxContentLength && typeof url === 'string' && url.startsWith('data:')) {
+        const estimated = estimateDataURLDecodedBytes(url);
         if (estimated > maxContentLength) {
           throw new core_AxiosError(
             'maxContentLength size of ' + maxContentLength + ' exceeded',
@@ -170649,31 +167459,6 @@ const factory = (env) => {
             request
           );
         }
-      }
-
-      const formContentType =
-        utils.isSpecCompliantForm(data) && core_AxiosHeaders.from(own('headers')).getContentType();
-      const formBoundary = getMultipartBoundary(formContentType);
-
-      if (
-        utils.isSpecCompliantForm(data) &&
-        method !== 'get' &&
-        method !== 'head' &&
-        (hasMaxBodyLength ||
-          (onUploadProgress && supportsRequestStream) ||
-          formBoundary !== undefined)
-      ) {
-        data = createMultipartBody(
-          data,
-          Blob,
-          hasMaxBodyLength ? maxBodyLength : Infinity,
-          maxBodyLengthError,
-          formBoundary
-        );
-        // Blob.type lowercases its value, including a case-sensitive boundary.
-        // Retain the caller's header when an explicit boundary was serialized.
-        headers.setContentType(formBoundary === undefined ? data.type : formContentType);
-        requestContentLength = data.size;
       }
 
       // Enforce maxBodyLength against known-size bodies before dispatch using
@@ -170781,20 +167566,21 @@ const factory = (env) => {
       // see https://github.com/cloudflare/workerd/issues/902
       const isCredentialsSupported = isRequestSupported && 'credentials' in Request.prototype;
 
-      // fetch writes a FormData body with its own boundary, so drop a Content-Type that
-      // does not name a non-empty multipart/form-data boundary (such as dispatchRequest's
-      // urlencoded default) and let fetch set it. A spec-compliant FormData with an
-      // explicit boundary was already serialized above.
-      if (utils.isFormData(data) && getMultipartBoundary(headers.getContentType()) === undefined) {
-        headers.delete('content-type');
+      // If data is FormData and Content-Type is multipart/form-data without boundary,
+      // delete it so fetch can set it correctly with the boundary
+      if (utils.isFormData(data)) {
+        const contentType = headers.getContentType();
+        if (
+          contentType &&
+          /^multipart\/form-data/i.test(contentType) &&
+          !/boundary=/i.test(contentType)
+        ) {
+          headers.delete('content-type');
+        }
       }
 
-      // Set User-Agent header if not already set (fetch defaults to 'node' in Node.js).
-      // Skipped in browsers and web workers: Firefox and Safari send a script-set
-      // User-Agent, which is not CORS-safelisted, so a cross-origin request would need a preflight.
-      if (!lib_platform.hasStandardBrowserEnv && !lib_platform.hasStandardBrowserWebWorkerEnv) {
-        headers.set('User-Agent', 'axios/' + data_VERSION, false);
-      }
+      // Set User-Agent header if not already set (fetch defaults to 'node' in Node.js)
+      headers.set('User-Agent', 'axios/' + data_VERSION, false);
 
       const safeFetchOptions =
         fetchOptions == null ? fetchOptions : Object.assign(Object.create(null), fetchOptions);
@@ -170820,7 +167606,7 @@ const factory = (env) => {
       });
 
       if (isRequestSupported) {
-        utils.forEach(requestDefaults, (value, key) => {
+        utils.forEach(DEFAULT_REQUEST_OPTIONS, (value, key) => {
           if (resolvedOptions[key] === undefined) {
             resolvedOptions[key] = value;
           }
@@ -170894,12 +167680,12 @@ const factory = (env) => {
           if (hasMaxContentLength) {
             bytesRead = loadedBytes;
             if (bytesRead > maxContentLength) {
-              throw (pendingResponseError = new core_AxiosError(
+              throw new core_AxiosError(
                 'maxContentLength size of ' + maxContentLength + ' exceeded',
                 core_AxiosError.ERR_BAD_RESPONSE,
                 config,
                 request
-              ));
+              );
             }
           }
           onProgress && onProgress(loadedBytes);
@@ -170985,17 +167771,13 @@ const factory = (env) => {
       }
 
       // Surface a maxBodyLength violation we raised while the request body was
-      // being streamed. Keeping the original error (rather than reading
+      // being streamed. Matching by identity (rather than reading
       // `err.cause.isAxiosError`) keeps the error deterministic across runtimes
       // and avoids both prototype-pollution reads and mis-attributing a foreign
       // AxiosError that merely happened to land in `err.cause`.
       if (pendingBodyError) {
         request && !pendingBodyError.request && (pendingBodyError.request = request);
         throw pendingBodyError;
-      }
-
-      if (pendingResponseError) {
-        throw pendingResponseError;
       }
 
       // Re-throw AxiosErrors we raised synchronously (data: URL / content-length
@@ -171032,38 +167814,10 @@ const factory = (env) => {
 
 const seedCache = new Map();
 
-// Every adapter the factory has created. The adapter is cached per
-// environment, so one created for another environment, such as by
-// `axios.getAdapter('fetch')` without a config, is still recognized.
-const createdAdapters = new WeakSet();
-
-const createAdapter = (env) => {
-  const adapter = factory(env);
-
-  adapter && createdAdapters.add(adapter);
-
-  return adapter;
-};
-
-/**
- * Check whether a function was created by the fetch adapter factory.
- *
- * @param {*} adapter The value to check
- *
- * @returns {boolean} `true` for a built-in fetch adapter
- */
-const isFetchAdapter = (adapter) => createdAdapters.has(adapter);
-
 const getFetch = (config) => {
-  const env = Object.create(null);
-  const configuredEnv = config && utils.hasOwnProp(config, 'env') && config.env;
-  ['fetch', 'Request', 'Response', 'Blob'].forEach((key) => {
-    if (configuredEnv && utils.hasOwnProp(configuredEnv, key)) {
-      env[key] = configuredEnv[key];
-    }
-  });
-  const { fetch, Request, Response, Blob } = env;
-  const seeds = [Request, Response, fetch, Blob];
+  let env = (config && config.env) || {};
+  const { fetch, Request, Response } = env;
+  const seeds = [Request, Response, fetch];
 
   let len = seeds.length,
     i = len,
@@ -171075,7 +167829,7 @@ const getFetch = (config) => {
     seed = seeds[i];
     target = map.get(seed);
 
-    target === undefined && map.set(seed, (target = i ? new Map() : createAdapter(env)));
+    target === undefined && map.set(seed, (target = i ? new Map() : factory(env)));
 
     map = target;
   }
@@ -171205,21 +167959,6 @@ function getAdapter(adapters, config) {
 }
 
 /**
- * Check whether a resolved adapter function is one of the built-in adapters.
- *
- * @param {Function} adapter The adapter resolved by `getAdapter`
- * @returns {boolean} `true` for the built-in `xhr`, `http` or `fetch` adapter
- */
-function isBuiltinAdapter(adapter) {
-  return (
-    !!adapter &&
-    (adapter === knownAdapters.xhr ||
-      adapter === knownAdapters.http ||
-      isFetchAdapter(adapter))
-  );
-}
-
-/**
  * Exports Axios adapters and utility to resolve an adapter
  */
 /* harmony default export */ const adapters = ({
@@ -171230,84 +167969,13 @@ function isBuiltinAdapter(adapter) {
   getAdapter,
 
   /**
-   * Check whether a resolved adapter is a built-in one.
-   * @type {Function}
-   */
-  isBuiltinAdapter,
-
-  /**
    * Exposes all known adapters
    * @type {Object<string, Function|Object>}
    */
   adapters: knownAdapters,
 });
 
-;// ./node_modules/axios/lib/core/assertValidRequestUrl.js
-
-
-
-
-
-
-/**
- * Reject a `null` or `undefined` url that a built-in adapter would send
- * somewhere the caller did not choose.
- *
- * With params, the nullish url becomes a query-only url such as `?foo=bar`,
- * which a browser resolves against the current page. Without params, XHR
- * requests `./null` or `./undefined` and the Node adapter throws a native
- * `TypeError`.
- *
- * The request still has a destination when `baseURL` is set, or when the Node
- * HTTP adapter is given a `socketPath`. A caller-supplied adapter handles its
- * own destination and is not checked.
- *
- * `dispatchRequest` and `Axios#getUri` both call this, so `getUri` rejects
- * exactly the configs that a request would reject. Request interceptors are
- * not run by `getUri`, so a url that an interceptor would supply is still
- * missing there. Keep this out of `buildURL` and `buildFullPath`: they only
- * format urls and have other callers.
- *
- * @param {Object} config The merged request config
- * @param {Function} resolveAdapter Returns the adapter that handles the
- * request. Called only for a nullish url without `baseURL`, so a usable url
- * never depends on adapter resolution.
- *
- * @returns {void}
- */
-function assertValidRequestUrl(config, resolveAdapter) {
-  const url = utils.getSafeProp(config, 'url');
-
-  if (url !== null && url !== undefined) {
-    return;
-  }
-
-  if (utils.getSafeProp(config, 'baseURL')) {
-    return;
-  }
-
-  const adapter = resolveAdapter();
-
-  // Only the Node HTTP adapter reads socketPath; XHR and fetch ignore it.
-  const httpAdapter = adapters.adapters.http;
-
-  if (httpAdapter && adapter === httpAdapter && utils.getSafeProp(config, 'socketPath')) {
-    return;
-  }
-
-  if (!adapters.isBuiltinAdapter(adapter)) {
-    return;
-  }
-
-  throw new core_AxiosError(
-    `Invalid URL: url cannot be ${url === null ? 'null' : 'undefined'} when baseURL is not set`,
-    core_AxiosError.ERR_INVALID_URL,
-    config
-  );
-}
-
 ;// ./node_modules/axios/lib/core/dispatchRequest.js
-
 
 
 
@@ -171336,37 +168004,6 @@ function throwIfCancellationRequested(config) {
 }
 
 /**
- * Resolve the clock used to time adapter execution.
- *
- * Prefers the monotonic `performance.now()` so wall-clock adjustments do not
- * skew the measurement, and so frameworks that forbid reading the current
- * time during prerendering (e.g. Next.js Cache Components) accept it. Falls
- * back to `Date.now()` in runtimes without the High Resolution Time API.
- *
- * @returns {() => number} Millisecond clock
- */
-function resolveClock() {
-  return typeof performance !== 'undefined' && utils.isFunction(performance.now)
-    ? () => performance.now()
-    : Date.now;
-}
-
-/**
- * Whole milliseconds elapsed since `start`, floored at zero.
- *
- * Rounded so the value stays an integer as with `Date.now()`. The fallback
- * wall clock can move backwards mid-request, so the result is clamped.
- *
- * @param {() => number} now Clock returned by `resolveClock()`
- * @param {number} start Timestamp read from `now`
- *
- * @returns {number} Non-negative elapsed milliseconds
- */
-function elapsedSince(now, start) {
-  return Math.max(0, Math.round(now() - start));
-}
-
-/**
  * Dispatch a request to the server using the configured adapter.
  *
  * @param {object} config The config that is to be used for the request
@@ -171387,31 +168024,14 @@ function dispatchRequest(_config) {
   config.data = transformData.call(config, config.transformRequest);
 
   if (['post', 'put', 'patch'].indexOf(config.method) !== -1) {
-    const data = config.data;
-
-    // A Blob or File carries its own type; fetch and XHR would otherwise send
-    // the urlencoded default as an explicit header and override it.
-    config.headers.setContentType(
-      utils.isBlob(data) || utils.isFile(data)
-        ? data.type || 'application/octet-stream'
-        : 'application/x-www-form-urlencoded',
-      false
-    );
+    config.headers.setContentType('application/x-www-form-urlencoded', false);
   }
 
   const adapter = adapters.getAdapter(config.adapter || lib_defaults.adapter, config);
 
-  // Runs after resolution so a custom adapter is recognized in any form.
-  assertValidRequestUrl(config, () => adapter);
-
-  const now = resolveClock();
-  const start = now();
-
   return adapter(config).then(
     function onAdapterResolution(response) {
       throwIfCancellationRequested(config);
-
-      response.duration = elapsedSince(now, start);
 
       // Expose the current response on config so that transformResponse can
       // attach it to any AxiosError it throws (e.g. on JSON parse failure).
@@ -171433,7 +168053,6 @@ function dispatchRequest(_config) {
 
         // Transform response data
         if (reason && reason.response) {
-          reason.response.duration = elapsedSince(now, start);
           config.response = reason.response;
           try {
             reason.response.data = transformData.call(
@@ -171581,42 +168200,7 @@ function assertOptions(options, schema, allowUnknown) {
 
 
 
-
-
-
-
 const Axios_validators = validator.validators;
-
-// Recognize header maps without consuming objects intended as literal values.
-// AxiosHeaders from other builds share a brand and header-container interface,
-// but not constructor identity. A tag and toJSON alone can describe a literal.
-const isHeadersBucket = (value) => {
-  if (value == null || utils.isPlainObject(value) || value instanceof core_AxiosHeaders) {
-    return true;
-  }
-
-  try {
-    return (
-      utils.isObject(value) &&
-      utils.getSafeProp(value, Symbol.toStringTag) === 'AxiosHeaders' &&
-      [
-        'toJSON',
-        'set',
-        'get',
-        'has',
-        'delete',
-        'clear',
-        'normalize',
-        'concat',
-        'toString',
-        Symbol.iterator,
-      ].every((method) => utils.isFunction(utils.getSafeProp(value, method)))
-    );
-  } catch (e) {
-    // A failed optional brand probe must not prevent literal header serialization.
-    return false;
-  }
-};
 
 /**
  * Create a new instance of Axios
@@ -171664,26 +168248,16 @@ class Axios {
 
           if (!err.stack) {
             err.stack = stack;
+            // match without the 2 top stack lines
           } else if (stack) {
-            // Match a common suffix after the 2 top frames when available,
-            // otherwise compare the full reconstructed stack.
             const firstNewlineIndex = stack.indexOf('\n');
             const secondNewlineIndex =
               firstNewlineIndex === -1 ? -1 : stack.indexOf('\n', firstNewlineIndex + 1);
-            const duplicateCheckSuffix =
-              secondNewlineIndex === -1 ? stack : stack.slice(secondNewlineIndex + 1);
+            const stackWithoutTwoTopLines =
+              secondNewlineIndex === -1 ? '' : stack.slice(secondNewlineIndex + 1);
 
-            // `AxiosError.from()` may have already inlined the wrapped error's
-            // stack under a `Caused by:` marker. Keep the reconstructed caller
-            // frames ahead of that marker so stack-only reporters do not read
-            // them as part of the low-level cause.
-            const currentStack = String(err.stack);
-            const causeIndex = getCauseStackIndex(err, currentStack);
-            const stackHead = causeIndex === -1 ? currentStack : currentStack.slice(0, causeIndex);
-            const causeSection = causeIndex === -1 ? '' : currentStack.slice(causeIndex);
-
-            if (!stackHead.endsWith(duplicateCheckSuffix)) {
-              err.stack = stackHead + '\n' + stack + causeSection;
+            if (!String(err.stack).endsWith(stackWithoutTwoTopLines)) {
+              err.stack += '\n' + stack;
             }
           }
         } catch (e) {
@@ -171699,17 +168273,13 @@ class Axios {
     /*eslint no-param-reassign:0*/
     // Allow for axios('example/url'[, config]) a la fetch API
     if (typeof configOrUrl === 'string') {
-      // The url goes on the freshly merged config, never on the caller's
-      // config, which may be shared between requests or frozen. The caller's
-      // own `url` is not read, since the url argument replaces it.
-      config = mergeConfigWithUrl(
-        this.defaults,
-        utils.isObject(config) || utils.isFunction(config) ? config : {},
-        configOrUrl
-      );
+      config = config || {};
+      config.url = configOrUrl;
     } else {
-      config = mergeConfig(this.defaults, configOrUrl || {});
+      config = configOrUrl || {};
     }
+
+    config = mergeConfig(this.defaults, config);
 
     const { transitional, paramsSerializer, headers } = config;
 
@@ -171723,7 +168293,6 @@ class Axios {
           legacyInterceptorReqResOrdering: Axios_validators.transitional(Axios_validators.boolean),
           advertiseZstdAcceptEncoding: Axios_validators.transitional(Axios_validators.boolean),
           validateStatusUndefinedResolves: Axios_validators.transitional(Axios_validators.boolean),
-          encodeBasicAuthUsername: Axios_validators.transitional(Axios_validators.boolean),
         },
         false
       );
@@ -171749,10 +168318,7 @@ class Axios {
     // Set config.allowAbsoluteUrls
     if (config.allowAbsoluteUrls !== undefined) {
       // do nothing
-    } else if (
-      utils.hasOwnProp(this.defaults, 'allowAbsoluteUrls') &&
-      this.defaults.allowAbsoluteUrls !== undefined
-    ) {
+    } else if (this.defaults.allowAbsoluteUrls !== undefined) {
       config.allowAbsoluteUrls = this.defaults.allowAbsoluteUrls;
     } else {
       config.allowAbsoluteUrls = true;
@@ -171763,7 +168329,6 @@ class Axios {
       {
         baseUrl: Axios_validators.spelling('baseURL'),
         withXsrfToken: Axios_validators.spelling('withXSRFToken'),
-        serializeErrorResponse: Axios_validators.boolean,
       },
       true
     );
@@ -171775,21 +168340,12 @@ class Axios {
       'get'
     ).toLowerCase();
 
-    // Flatten header defaults without consuming literal method-named headers.
-    const commonHeaders = utils.getSafeProp(headers, 'common');
-    const methodHeaders = utils.getSafeProp(headers, config.method);
-    const contextHeaders =
-      headers &&
-      utils.merge(
-        isHeadersBucket(commonHeaders) ? commonHeaders : undefined,
-        isHeadersBucket(methodHeaders) ? methodHeaders : undefined
-      );
+    // Flatten headers
+    let contextHeaders = headers && utils.merge(headers.common, headers[config.method]);
 
     headers &&
       utils.forEach(core_methodList.concat('common'), (method) => {
-        if (isHeadersBucket(utils.getSafeProp(headers, method))) {
-          delete headers[method];
-        }
+        delete headers[method];
       });
 
     config.headers = core_AxiosHeaders.concat(contextHeaders, headers);
@@ -171890,9 +168446,6 @@ class Axios {
 
   getUri(config) {
     config = mergeConfig(this.defaults, config);
-    assertValidRequestUrl(config, () =>
-      adapters.getAdapter(config.adapter || lib_defaults.adapter, config)
-    );
     const fullPath = buildFullPath(config.baseURL, config.url, config.allowAbsoluteUrls, config);
     return buildURL(fullPath, config.params, config.paramsSerializer);
   }
@@ -171901,7 +168454,7 @@ class Axios {
 // Provide aliases for supported request methods
 utils.forEach(['delete', 'get', 'head', 'options'], function forEachMethodNoData(method) {
   /*eslint func-names:0*/
-  Axios.prototype[method] = async function (url, config) {
+  Axios.prototype[method] = function (url, config) {
     return this.request(
       mergeConfig(config || {}, {
         method,
@@ -171914,7 +168467,7 @@ utils.forEach(['delete', 'get', 'head', 'options'], function forEachMethodNoData
 
 utils.forEach(['post', 'put', 'patch', 'query'], function forEachMethodWithData(method) {
   function generateHTTPMethod(isForm) {
-    return async function httpMethod(url, data, config) {
+    return function httpMethod(url, data, config) {
       return this.request(
         mergeConfig(config || {}, {
           method,
