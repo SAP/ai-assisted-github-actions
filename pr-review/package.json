@@ -23,7 +23,7 @@
     "@sap-ai-sdk/ai-api": "2.19.2",
     "@sap-ai-sdk/orchestration": "2.19.2",
     "axios": "1.23.0",
-    "minimatch": "11.0.30",
+    "minimatch": "11.0.33",
     "mollitia": "0.2.0",
     "octokit": "5.0.7",
     "parse-diff": "0.15.0",
@@ -38,7 +38,7 @@
     "eslint-plugin-sonarjs": "4.2.3",
     "eslint-plugin-unicorn": "64.0.0",
     "prettier": "3.10.3",
-    "tsx": "4.23.16",
+    "tsx": "4.23.18",
     "typescript": "6.0.3",
     "typescript-eslint": "8.79.0",
     "yaml": "2.9.1"
